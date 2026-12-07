@@ -1,13 +1,16 @@
 import { Pool, PoolClient } from 'pg';
+import { pgConfig } from './pgConfig';
 
 const g = globalThis as unknown as { __dotsPool?: Pool };
 
+/**
+ * Di Vercel (serverless) tiap instance fungsi punya pool sendiri, jadi pool dibuat kecil
+ * (max 1) dan koneksi lewat Supabase Transaction Pooler (port 6543) yang menangani banyak klien.
+ * Di lokal tetap max 10.
+ */
 export function getPool(): Pool {
   if (!g.__dotsPool) {
-    g.__dotsPool = new Pool({
-      connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/dots',
-      max: 10,
-    });
+    g.__dotsPool = new Pool(pgConfig(process.env.DATABASE_URL, process.env.VERCEL ? 1 : 10));
   }
   return g.__dotsPool;
 }

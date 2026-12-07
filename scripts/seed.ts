@@ -1,9 +1,10 @@
 import 'dotenv/config';
 import { Pool } from 'pg';
 import { resetAndSeed, USERS } from '../src/server/seed';
+import { pgConfig } from '../src/server/pgConfig';
 
 (async () => {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = new Pool(pgConfig(process.env.DATABASE_URL, 1));
   const c = await pool.connect();
   try {
     await c.query('BEGIN');

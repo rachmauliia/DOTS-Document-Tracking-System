@@ -82,6 +82,23 @@ Tombol **Reset Simulation** (hanya Admin) mengembalikan data ke kondisi awal; ma
 
 ---
 
+## Deploy: Vercel + Supabase
+
+1. Supabase → New project (region **Southeast Asia (Singapore)**), simpan password database.
+2. Supabase → tombol **Connect** → salin dua URI:
+   - **Session pooler** (port `5432`) → untuk `npm run db:setup` dari laptop.
+   - **Transaction pooler** (port `6543`) → untuk Vercel.
+3. Di laptop: isi `.env` → `DATABASE_URL=<session pooler>` → `npm run db:setup`.
+4. Vercel → Project → Settings → Environment Variables:
+   `DATABASE_URL=<transaction pooler>`, `AUTH_SECRET=<acak>`, `COOKIE_SECURE=true`,
+   `OTP_DEMO_CODE`, `SHOW_DEMO_LOGIN`, `ALLOW_RESET`.
+5. Vercel → Deployments → **Redeploy** (env baru hanya terbaca setelah deploy ulang).
+
+SSL diatur otomatis oleh `src/server/pgConfig.ts` (tanpa SSL untuk localhost, SSL untuk host lain),
+jadi tidak perlu menambahkan `?sslmode=...` ke URL.
+
+---
+
 ## Struktur file
 
 ```
@@ -103,7 +120,7 @@ dots-nextjs/
    │  ├─ (app)/master/jenis · master/kurir
    │  └─ api/                    auth/{login,otp,resend,logout,clear} · state · docs[/id[/action]]
    │                             · master/[kind][/id] · notifs · reset
-   ├─ server/                    db.ts · auth.ts · state.ts · actions.ts (aturan alur) · seed.ts
+   ├─ server/                    db.ts · pgConfig.ts (SSL/pool) · auth.ts · state.ts · actions.ts (aturan alur) · seed.ts
    ├─ lib/                       types · shared (aturan & konstanta) · icons · export (PDF/Excel)
    └─ components/                AppProvider · Shell · LoginView · ui · modals · charts · pages/*
 ```
