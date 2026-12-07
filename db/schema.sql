@@ -82,3 +82,16 @@ CREATE TABLE IF NOT EXISTS notifications (
   read     BOOLEAN NOT NULL DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, t DESC);
+
+-- Supabase: tabel di schema "public" otomatis terbuka lewat Data API (REST) Supabase.
+-- Aplikasi ini TIDAK memakai Data API (terhubung langsung via DATABASE_URL sebagai user postgres,
+-- yang tidak terkena RLS), jadi RLS diaktifkan tanpa policy agar tabel tertutup dari akses publik.
+-- Di PostgreSQL lokal perintah ini aman dan tidak berpengaruh pada aplikasi.
+ALTER TABLE kurirs           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE jenis_dokumen    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE employees        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE qr_stickers      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE documents        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE document_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications    ENABLE ROW LEVEL SECURITY;
