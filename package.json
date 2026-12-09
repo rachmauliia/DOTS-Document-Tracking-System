@@ -1,0 +1,55 @@
+{
+  "name": "dots-nextjs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DOTS - Digitalisasi Pelacakan Dokumen Secara Sistematis (Next.js + Supabase Auth + Telegram OTP)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:setup": "tsx scripts/migrate.ts && tsx scripts/seed.ts",
+    "postinstall": "node scripts/copy-mediapipe.mjs",
+    "prebuild": "node scripts/copy-mediapipe.mjs",
+    "user:password": "tsx scripts/set-password.ts",
+    "user:phone": "tsx scripts/set-phone.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "tg:webhook": "tsx scripts/telegram-webhook.ts",
+    "auth:sync": "tsx scripts/auth-sync.ts",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.4.5",
+    "jsqr": "^1.4.0",
+    "next": "^15.5.29",
+    "pg": "^8.23.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "standardwebhooks": "^1.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  },
+  "overrides": {
+    "postcss": "^8.5.34"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

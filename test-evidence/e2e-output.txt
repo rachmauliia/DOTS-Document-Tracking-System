@@ -1,0 +1,144 @@
+mock services up
+
+## A. Security headers
+  PASS page 200
+  PASS HSTS max-age=63072000; includeSubDomains
+  PASS CSP has per-request nonce + strict-dynamic
+  PASS CSP script-src has no 'unsafe-inline' / 'unsafe-eval'
+  PASS CSP default-src 'self'
+  PASS CSP object-src 'none'
+  PASS CSP base-uri 'self'
+  PASS CSP frame-ancestors 'none'
+  PASS CSP form-action 'self'
+  PASS CSP connect-src 'self'
+  PASS CSP img-src 'self' data: blob:
+  PASS nonce changes per request
+  PASS HTML <script> tags carry the nonce
+  PASS X-Frame-Options DENY
+  PASS X-Content-Type-Options nosniff
+  PASS Referrer-Policy strict-origin-when-cross-origin
+  PASS Permissions-Policy: microphone=(), geolocation=(), camera=(self)
+  PASS X-Permitted-Cross-Domain-Policies none
+  PASS COOP same-origin / CORP same-origin
+  PASS no X-Powered-By
+  PASS API unauthenticated → 401
+  PASS API CSP default-src 'none'
+  PASS API Cache-Control no-store + HSTS + nosniff
+  PASS protected page without session → redirect /login (with CSP)
+
+## B. Telegram webhook & bot
+  PASS no secret → 401
+  PASS wrong secret → 401
+  PASS invalid JSON → 400
+  PASS unsupported update → 200 ignored
+  PASS GET webhook → 405 (route exists, not 404)
+  PASS oversized body → 413
+  PASS /start → exact welcome text
+  PASS /help → lists /link
+  PASS unknown command → safe reply
+  PASS group chat ignored (no reply)
+  PASS duplicate update_id processed once
+  PASS messages from bots ignored
+
+## C. Login step 1 (password) & anti-enumeration
+  PASS wrong password vs unknown user → same 401 message
+  PASS 3 failures → locked (4th 429) and correct password also refused while locked
+  PASS account without complete phone → 409, no OTP
+  PASS wrong account type rejected
+  PASS Zod rejects invalid body
+  PASS non-JSON body → 415
+
+## D. Telegram account linking
+  PASS unlinked user → needLink + one-time code
+  PASS no session/challenge cookie for linking step
+  PASS only a SHA-256 hash is stored (not the code)
+  PASS code TTL = 5 min
+  PASS invalid code rejected
+  PASS malformed code → format help
+  PASS valid code → asks for own phone (request_contact)
+  PASS someone else's contact refused
+  PASS phone mismatch → refused, code burned
+  PASS burned code cannot be reused
+  PASS code claimed by one Telegram user cannot be taken over by another
+  PASS attacker with stolen password but different phone cannot link
+  PASS expired code rejected
+  PASS generating a new code invalidates the previous one
+  PASS valid code + matching phone → linked (numeric user id + private chat id)
+  PASS confirmation message sent
+  PASS no unused codes left after linking
+  PASS used code cannot be replayed by another Telegram account
+  PASS Telegram already linked to another DOTS user → refused
+  PASS /link brute force limited per Telegram user (6th attempt blocked)
+  PASS linking API requires authenticated session
+  PASS cross-site POST rejected (CSRF)
+  PASS linking audit records written
+
+## E. OTP via Supabase Auth → Send SMS Hook (Edge Function) → Telegram
+  PASS linked user → OTP sent via Telegram channel
+  PASS challenge cookie HttpOnly
+  PASS Edge Function delivered Supabase OTP to linked chat (protect_content)
+  PASS plaintext OTP not stored in any DOTS table
+  PASS OTP delivery audited (status sent)
+  PASS resend within 60 s → 429 cooldown
+  PASS incorrect OTP → 401 (attempt 1 of 3)
+  PASS no session after incorrect OTP
+  PASS valid OTP → 200 and Supabase session created
+  PASS Supabase auth cookie is HttpOnly
+  PASS challenge removed after success
+  PASS session works: /api/state as admin
+  PASS protected page renders with session
+  PASS /login redirects signed-in user
+  PASS admin page accessible to admin
+  PASS admin getWebhookInfo diagnostics (URL without query string)
+  PASS link status visible to owner
+  PASS reused (already consumed) OTP rejected
+  PASS 3 wrong OTPs → locked; correct code afterwards still refused
+  PASS replaying the challenge cookie does not reset attempts (server-side counter)
+  PASS expired OTP rejected
+  PASS resend after 60 s → new OTP sent
+[send-sms] telegram delivery failed 403 Forbidden: bot was blocked by the user
+  PASS Telegram delivery failure → login step returns 502, no challenge
+  PASS delivery failure audited
+  PASS Supabase Auth error (rate limit) → 429, not a crash
+
+## F. Send SMS Hook (Edge Function) direct
+  PASS unsigned hook request → 401
+  PASS forged signature → 401
+  PASS GET on hook → 405
+  PASS signed hook for unknown auth user → 400
+  PASS signed hook with invalid payload → 400
+  PASS hook phone ≠ DOTS phone → 400 (defence in depth)
+  PASS stale (10 min old) signed request → 401 (replay protection)
+
+## G. Roles, logout, session persistence
+  PASS second user (penerima) full flow works
+  PASS penerima cannot create documents (403)
+  PASS penerima cannot reset (403)
+  PASS penerima redirected away from admin page
+  PASS penerima cannot read webhook diagnostics (403)
+  PASS penerima only sees own documents
+  PASS session persists across requests
+  PASS logout → 200 and auth cookies cleared
+  PASS old (stolen) cookies rejected after logout (session revoked at Supabase)
+  PASS forged auth cookie rejected
+
+## H. Distributed rate limiting & secrets
+  PASS rate limit counters persisted in Postgres (hashed keys)
+  PASS no secrets in HTML
+
+RESULT: 109 passed, 0 failed
+  PASS login page renders
+  PASS linking step shows one-time code
+  PASS OTP delivered to the newly linked Telegram chat
+  PASS UI login lands on dashboard
+  PASS Supabase cookie HttpOnly in the browser
+  PASS document.cookie cannot read the session
+  PASS Telegram settings modal shows linked status
+  PASS logout returns to login
+  PASS after logout dashboard redirects to login
+  landed: /registration->/registration /tracking->/tracking /handover->/handover /history->/history /report->/report /master/jenis->/master/jenis /master/kurir->/master/kurir /notifikasi->/notifikasi /dashboard->/dashboard
+  PASS admin visited all pages
+  PASS no CSP violations across login + all pages
+  PASS no hydration errors
+  PASS no other console/page errors
+BROWSER: all passed

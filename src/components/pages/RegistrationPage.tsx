@@ -1,0 +1,150 @@
+'use client';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ic } from '../../lib/icons';
+import { useDots } from '../ctx';
+import { DocsView, Empty, PageHeader, ViewToggle } from '../ui';
+import { ScanModal } from '../modals';
+import { canDo, nextDocId, resolveId } from '../../lib/shared';
+
+interface Reg { tipe: string; metode: string; qr: string; nama: string; jenisId: string; pt: string; pengirim: string; penerima: string; dept: string; catatan: string }
+const blankReg = (): Reg => ({ tipe: 'Umum', metode: 'Manual', qr: '', nama: '', jenisId: '', pt: 'Internal', pengirim: '', penerima: '', dept: '', catatan: '' });
+
+/* kolom pencarian karyawan (combobox) */
+function EmpCombo({ id, value, placeholder, onType, onPick }: { id: string; value: string; placeholder: string; onType: () => void; onPick: (n: string, dept: string) => void }) {
+  const { st } = useDots();
+  const [text, setText] = useState(value), [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const md = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', md); return () => document.removeEventListener('mousedown', md);
+  }, []);
+  const q = text.toLowerCase(), L = st.employees.filter(e => !q || e.nama.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q));
+  return (
+    <div className="cb" ref={box}>
+      <input id={id} value={text} placeholder={placeholder} autoComplete="off" onFocus={() => setOpen(true)}
+        onChange={e => { setText(e.target.value); onType(); setOpen(true); }} />
+      {ic('search')}
+      <ul className="cbl" hidden={!open}>
+        {L.length ? L.map(e => <li key={e.nama} onMouseDown={() => { setText(e.nama); setOpen(false); onPick(e.nama, e.dept); }}>{e.nama}<small>{e.dept}</small></li>) : <li className="none">Karyawan tidak ditemukan</li>}
+      </ul>
+    </div>
+  );
+}
+
+export default function RegistrationPage() {
+  const { me, docs, st, recent, setRecent, openModal, askReview, closeModal, api, refresh, toast, getDoc } = useDots();
+  const router = useRouter(), sp = useSearchParams();
+  const [rf, setRf] = useState(false), [redit, setRedit] = useState<string | null>(null);
+  const [reg, setReg] = useState<Reg>(blankReg()), [errs, setErrs] = useState<Record<string, string>>({}), [pg, setPg] = useState(1);
+  const findEmp = (v: string) => st.employees.find(e => e.nama.toLowerCase() === String(v).trim().toLowerCase());
+
+  const regNew = () => { setRf(true); setRedit(null); setReg(blankReg()); setErrs({}); };
+  const regCancel = () => { setRf(false); setRedit(null); setReg(blankReg()); setErrs({}); };
+  const regEdit = (id: string) => {
+    const d = getDoc(id);
+    if (!d || !canDo('manage', d, me)) return toast('Hanya dokumen yang belum diserahkan ke kurir yang bisa diubah.', 'err');
+    setRf(true); setRedit(id); setErrs({});
+    setReg({ tipe: d.tipe || 'Umum', metode: d.metode, qr: d.qr, nama: d.nama, jenisId: d.jenisId || '', pt: findEmp(d.pengirim) ? 'Internal' : 'Eksternal', pengirim: d.pengirim, penerima: d.penerima, dept: d.deptTujuan, catatan: d.catatan || '' });
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    if (sp.get('new')) { regNew(); router.replace('/registration'); }
+    const ed = sp.get('edit'); if (ed) { regEdit(ed); router.replace('/registration'); }
+  }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scanOpen = () => openModal(<ScanModal onUse={r => {
+    setReg(x => ({ ...x, qr: r.qr, ...(r.nama ? { nama: r.nama, tipe: r.tipe || x.tipe } : {}) })); setErrs({}); toast('Data QR Code digunakan.');
+  }} />);
+  const set = (k: keyof Reg, v: string) => {
+    setReg(r => ({ ...r, [k]: v, ...(k === 'metode' && v === 'Manual' ? { qr: '' } : {}) }));
+    if (k === 'metode') { setErrs({}); if (v === 'QR' && !reg.qr) scanOpen(); }
+  };
+  const clearErr = (k: string) => setErrs(e => { const n = { ...e }; delete n[k]; return n; });
+
+  const check = () => {
+    const r = { ...reg }, e: Record<string, string> = {};
+    if (!redit && r.metode === 'QR') { const x = resolveId(r, docs, () => nextDocId(docs.map(d => d.id))); if (x.err) e.id = x.err; }
+    if (!r.nama.trim()) e.nama = 'Nama dokumen wajib diisi.';
+    if (!r.jenisId) e.jenisId = 'Pilih jenis dokumen.';
+    if (r.pt === 'Internal') { if (!findEmp(r.pengirim)) e.pengirim = 'Pilih pengirim dari daftar karyawan.'; } else if (!r.pengirim.trim()) e.pengirim = 'Nama pengirim wajib diisi.';
+    const em = findEmp(r.penerima); if (!em) e.penerima = 'Pilih penerima dari daftar karyawan.'; else { r.penerima = em.nama; r.dept = em.dept; }
+    setErrs(e); if (Object.keys(e).length) return;
+    setReg(r);
+    const j = st.jenis.find(x => x.id === r.jenisId)!;
+    askReview({
+      title: redit ? 'Periksa Perubahan' : 'Periksa Data Dokumen', desc: 'Dokumen akan berstatus Dokumen Didaftarkan dan menunggu dikirim melalui Handover.',
+      rows: [['Nama', r.nama], ['Jenis', j.nama], ['Kerahasiaan', r.tipe || 'Umum'], ['Pengirim', r.pengirim], ['Penerima', r.penerima + ' (' + r.dept + ')'], ['Catatan', r.catatan || '-']], okLabel: 'Simpan',
+      okFn: async () => {
+        const body = { nama: r.nama, jenisId: r.jenisId, tipe: r.tipe, pengirim: r.pengirim, penerima: r.penerima, catatan: r.catatan, metode: r.metode, qr: r.qr };
+        try {
+          if (redit) { await api('PATCH', '/api/docs/' + redit, body); closeModal(); regCancel(); await refresh(); toast('Data ' + redit + ' diperbarui.'); }
+          else { const { id } = await api('POST', '/api/docs', body); setRecent(x => [id, ...x]); closeModal(); regCancel(); await refresh(); toast('Dokumen ' + id + ' berhasil didaftarkan.'); }
+        } catch (er: any) { closeModal(); if (/QR/.test(er.message)) setErrs({ id: er.message }); toast(er.message, 'err'); }
+      },
+    });
+  };
+
+  const F = ({ k, l, children, c, rq }: { k: string; l: string; children: ReactNode; c?: string; rq?: boolean }) => (
+    <div className={`f ${errs[k] ? 'bad' : ''} ${c || ''}`}><label>{l}{rq && <> <span className="req">*</span></>}</label>{children}{errs[k] && <div className="err">{errs[k]}</div>}</div>
+  );
+
+  const recentDocs = recent.map(getDoc).filter(d => d && d.stage === 'reg' && d.status === 'Dokumen Didaftarkan') as NonNullable<ReturnType<typeof getDoc>>[];
+  const ed = redit;
+  return (
+    <>
+      <PageHeader page="registration" actions={<button className="btn" onClick={regNew}>{ic('plus')}Tambah Dokumen</button>} />
+      {rf && (
+        <div className="card" key={ed || 'new'}>
+          <div className="mh"><h3>{ic('registration')}{ed ? 'Ubah Dokumen ' + ed : 'Registrasi Dokumen Baru'}</h3><button className="x" onClick={regCancel} aria-label="Tutup">{ic('x')}</button></div>
+          <div className="form">
+            {!ed && (
+              <div className="full"><span className="lb">Metode ID</span>
+                <div className="rad meth">
+                  <label><input type="radio" name="m" checked={reg.metode === 'Manual'} onChange={() => set('metode', 'Manual')} /><span><b>ID Otomatis</b><small>ID dibuat sistem saat disimpan.</small></span></label>
+                  <label><input type="radio" name="m" checked={reg.metode === 'QR'} onChange={() => set('metode', 'QR')} /><span><b>Scan QR Code</b><small>Pindai stiker pada dokumen.</small></span></label>
+                </div>
+                {reg.metode === 'QR' && <div className={`note ${errs.id ? 'r' : ''}`} style={{ marginTop: 10 }}>{ic('qr')}<span style={{ flex: 1 }}>{reg.qr ? <>Kode terbaca: <b>{reg.qr}</b></> : (errs.id || 'QR belum dipindai.')}</span>
+                  <button className="lnk" onClick={scanOpen}>{reg.qr ? 'Pindai ulang' : 'Buka Pemindai'}</button></div>}
+              </div>
+            )}
+            <F k="nama" l="Nama Dokumen" c="full" rq><input value={reg.nama} placeholder="Contoh: Kontrak Kerja Sama" onChange={e => set('nama', e.target.value)} /></F>
+            <F k="jenisId" l="Jenis Dokumen" rq>
+              <select value={reg.jenisId} onChange={e => set('jenisId', e.target.value)}><option value="">Pilih jenis dokumen</option>{st.jenis.map(j => <option key={j.id} value={j.id}>{j.nama} ({j.id})</option>)}</select>
+            </F>
+            <F k="tipe" l="Kerahasiaan Dokumen" c="full" rq>
+              <div className="docopt" role="radiogroup">
+                <label className="umum"><span className="oi">{ic('globe')}</span><span className="ot"><b>Umum</b><small>Boleh dilihat semua pihak yang terlibat dalam pengiriman.</small></span><input type="radio" name="tp" checked={reg.tipe !== 'Rahasia'} onChange={() => set('tipe', 'Umum')} /></label>
+                <label className="rahasia"><span className="oi">{ic('lock')}</span><span className="ot"><b>Rahasia</b><small>Isi terbatas, hanya diserahkan langsung ke penerima.</small></span><input type="radio" name="tp" checked={reg.tipe === 'Rahasia'} onChange={() => set('tipe', 'Rahasia')} /></label>
+              </div>
+            </F>
+            <F k="pengirim" l="Nama Pengirim" c="pg" rq>
+              <div className="pgseg" role="radiogroup">
+                <label><input type="radio" name="pt" checked={reg.pt !== 'Eksternal'} onChange={() => { setReg(r => ({ ...r, pt: 'Internal', pengirim: '' })); clearErr('pengirim'); }} />Internal</label>
+                <label><input type="radio" name="pt" checked={reg.pt === 'Eksternal'} onChange={() => { setReg(r => ({ ...r, pt: 'Eksternal', pengirim: '' })); clearErr('pengirim'); }} />Eksternal</label>
+              </div>
+              {reg.pt === 'Eksternal'
+                ? <input value={reg.pengirim} placeholder="Ketik nama pengirim / instansi" onChange={e => set('pengirim', e.target.value)} />
+                : <EmpCombo key={'pg' + reg.pt} id="pgr" value={reg.pengirim} placeholder="Cari nama karyawan" onType={() => set('pengirim', '')} onPick={n => { set('pengirim', n); clearErr('pengirim'); }} />}
+            </F>
+            <F k="penerima" l="Nama Penerima" rq>
+              <EmpCombo id="pnr" value={reg.penerima} placeholder="Cari nama karyawan" onType={() => setReg(r => ({ ...r, penerima: '', dept: '' }))}
+                onPick={(n, d) => { setReg(r => ({ ...r, penerima: n, dept: d })); clearErr('penerima'); clearErr('dept'); }} />
+            </F>
+            <F k="dept" l="Departemen Tujuan" c="full" rq>
+              <input id="dpt" className="auto" readOnly tabIndex={-1} value={reg.dept} placeholder="Terisi otomatis sesuai penerima" /><div className="hint2">Mengikuti departemen karyawan penerima.</div>
+            </F>
+            <F k="catatan" l="Catatan" c="full"><textarea rows={2} value={reg.catatan} onChange={e => set('catatan', e.target.value)} /></F>
+          </div>
+          <div className="fbar"><button className="btn o" onClick={regCancel}>Batal</button><button className="btn" onClick={check}>Simpan{ic('arrow')}</button></div>
+        </div>
+      )}
+      <div className="sech"><div><h3>{ic('doc')}Pratinjau Hasil Registrasi</h3></div><ViewToggle onChange={() => setPg(1)} /></div>
+      <div id="list">
+        {recentDocs.length
+          ? <DocsView D={recentDocs} crud pg={pg} setPg={setPg} />
+          : <Empty t="Belum ada dokumen yang baru didaftarkan" i="doc" s={<span className="hint">Pratinjau hanya menampilkan dokumen berstatus Dokumen Didaftarkan. Dokumen yang sudah diproses di Handover tidak lagi ditampilkan di sini.</span>} />}
+      </div>
+    </>
+  );
+}

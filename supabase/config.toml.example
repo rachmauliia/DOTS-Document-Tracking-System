@@ -1,0 +1,16 @@
+# Only relevant if you use the Supabase CLI (local stack / `supabase functions deploy`).
+# Production settings are configured in the Supabase Dashboard (see DEPLOYMENT.md).
+
+[functions.send-sms]
+verify_jwt = false   # authenticated by the Standard Webhooks signature instead
+
+[auth.sms]
+enable_signup = false        # DOTS provisions phone users server-side; signInWithOtp uses shouldCreateUser:false
+enable_confirmations = false
+max_frequency = "60s"        # resend cooldown
+# OTP length / expiry for SMS: set in Dashboard > Auth > Providers > Phone (6 digits, 300 s)
+
+[auth.hook.send_sms]
+enabled = true
+uri = "https://<project-ref>.supabase.co/functions/v1/send-sms"
+secrets = "env(SEND_SMS_HOOK_SECRET)"
