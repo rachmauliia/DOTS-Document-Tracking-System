@@ -5,7 +5,7 @@ Versi Next.js (App Router) dari prototipe **DOTS v34**. Tampilan, alur, dan teks
 
 - Data disimpan di **PostgreSQL** (bukan localStorage).
 - **Tidak ada lagi pemilih peran di Dashboard.** Peran (Admin / Kurir / Penerima) ditentukan oleh akun yang login.
-- Login nyata: username + password (bcrypt) → OTP via **Telegram** (atau simulasi `123456` bila Telegram belum diatur) → sesi cookie `httpOnly` (JWT).
+- Login nyata: username + password (bcrypt) → **nomor verifikasi internal** 6 digit (tampil di pop-up bar, berganti tiap 60 detik, divalidasi di server) → sesi cookie `httpOnly` (JWT). Tidak memakai Telegram / layanan pesan eksternal.
 - Security headers (CSP nonce, HSTS, X-Frame-Options, dll.) dan hardening backend — lihat **[SECURITY.md](SECURITY.md)**.
 - Hak akses divalidasi di **server** (kurir hanya melihat tugasnya, penerima hanya dokumennya, dst).
 
@@ -13,7 +13,7 @@ Versi Next.js (App Router) dari prototipe **DOTS v34**. Tampilan, alur, dan teks
 
 ## Catatan akun dummy (Admin, Kurir, Penerima)
 
-Semua akun: **password `demo123`**, **OTP `123456`** (mode demo). ⚠️ **Ganti password semua akun sebelum dipakai publik** (`npm run user:password`). Di halaman login pilih tipe akun (TKO / TKNO) sesuai tabel.
+Semua akun: **password `demo123`**; nomor verifikasi tampil di pop-up bar halaman login. ⚠️ **Ganti password semua akun sebelum dipakai publik** (`npm run user:password`). Di halaman login pilih tipe akun (TKO / TKNO) sesuai tabel.
 
 | Peran | Nama | Username | Tipe | Departemen | No. ID Kurir |
 |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Alur: **Admin daftarkan → Admin kirim ke kurir → Kurir serahkan ke penerima 
    npm run build && npm start
    ```
 6. **Login:** buka http://localhost:3000 → pilih tipe akun → isi username dari tabel di atas, password `demo123`
-   → masukkan OTP `123456`. Untuk mencoba tiap peran, logout lalu login dengan akun lain.
+   → ketik nomor 6 digit yang tampil di pop-up bar (berganti tiap 60 detik). Untuk mencoba tiap peran, logout lalu login dengan akun lain.
    (Daftar akun demo di halaman login hanya muncul bila `SHOW_DEMO_LOGIN=true`.)
 
 Kamera (scan QR / foto bukti / scan wajah) butuh `localhost` atau HTTPS.
@@ -94,12 +94,10 @@ Scan QR memakai BarcodeDetector atau jsQR (jalan juga di iPhone/Firefox). Scan w
    - **Transaction pooler** (port `6543`) → untuk Vercel.
 3. Di laptop: isi `.env` → `DATABASE_URL=<session pooler>` → `npm run db:setup`.
 4. Vercel → Project → Settings → Environment Variables:
-   `DATABASE_URL=<transaction pooler>`, `AUTH_SECRET=<acak, wajib ≥32 karakter>`,
-   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` (lihat SECURITY.md bagian 3).
+   `DATABASE_URL=<transaction pooler>`, `AUTH_SECRET=<acak, wajib ≥32 karakter>` (juga menjadi dasar kunci nomor verifikasi).
    Jangan set `SHOW_DEMO_LOGIN=true` / `ALLOW_RESET=true` di Production. Lihat `.env.example`.
 5. Vercel → Deployments → **Redeploy** (env baru hanya terbaca setelah deploy ulang).
-6. Daftarkan webhook bot: `npm run tg:setup -- https://<domain-anda>` dan isi nomor HP asli tiap akun
-   (`npm run user:phone -- <username> +628...`).
+6. Variabel `TELEGRAM_*`, `TELEGRAM_GATEWAY_TOKEN` dan `OTP_DEMO_CODE` tidak dipakai lagi dan boleh dihapus dari Vercel.
 
 SSL diatur otomatis oleh `src/server/pgConfig.ts` (tanpa SSL untuk localhost, SSL untuk host lain),
 jadi tidak perlu menambahkan `?sslmode=...` ke URL.

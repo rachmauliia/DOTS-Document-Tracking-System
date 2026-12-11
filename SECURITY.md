@@ -25,8 +25,11 @@ Tidak ada tabel atau kolom baru.
 Catatan penting:
 - **Permissions-Policy `camera=(self)`, bukan `camera=()`** seperti saran umum di laporan audit. `camera=()` akan
   mematikan scan QR, foto bukti, dan scan wajah. `(self)` artinya hanya situs DOTS sendiri yang boleh memakai kamera.
-- CSP memakai `style-src 'unsafe-inline'` karena atribut `style={{...}}` React. Ini hanya untuk **gaya (CSS)**,
-  bukan skrip; skrip tetap wajib ber-nonce.
+- CSP: elemen `<style>`/stylesheet hanya dari situs sendiri atau ber-nonce (`style-src`/`style-src-elem 'self' 'nonce-…'`).
+  `'unsafe-inline'` hanya tersisa di `style-src-attr`, karena React merender `style={{...}}` sebagai atribut;
+  atribut style tidak bisa menjalankan skrip. Skrip tetap wajib ber-nonce, tanpa `unsafe-eval` di produksi.
+- Respons `/api/*` diberi CSP `default-src 'none'` (dari `next.config.mjs`); halaman diberi CSP ber-nonce dari `middleware.ts`
+  sehingga tidak ada dua header CSP pada satu respons.
 - `wasm-unsafe-eval` dibutuhkan WebAssembly pendeteksi wajah. Ini **bukan** `unsafe-eval` (eval JavaScript tetap diblokir).
 - Sudah diuji di browser: tidak ada pelanggaran CSP di halaman login, dashboard, registrasi, handover, scan QR, dan scan wajah.
 
@@ -47,34 +50,25 @@ Catatan penting:
 | 11 | Rendah | Koneksi DB `rejectUnauthorized:false` (rentan MITM). | Opsi `DATABASE_CA_CERT` untuk verifikasi sertifikat penuh. |
 | 12 | Rendah | `postcss` rentan (dependensi Next.js). | `overrides` ke versi aman. `npm audit`: 0 kerentanan. |
 
-## 3. OTP via Telegram
+## 3. Verifikasi login internal (pengganti OTP Telegram)
 
-Bot Telegram **tidak bisa** mengirim pesan ke nomor HP. Bot hanya bisa membalas orang yang sudah menekan *Start*,
-dan nomor HP baru diketahui bila orang itu menekan **Bagikan Nomor Telepon**. Karena tidak boleh ada tabel baru,
-alurnya dibuat *stateless*:
+Telegram Bot API, webhook Telegram, dan layanan pesan eksternal **tidak dipakai lagi**. Setelah password benar:
 
-1. Password benar → aplikasi memberi link `t.me/<bot>?start=<token bertanda tangan, berlaku 5 menit>`.
-2. Pengguna membuka bot → bot meminta **Bagikan Nomor Telepon**.
-3. Nomor dari Telegram dicocokkan dengan `users.hp`. Bila cocok, bot mengirim OTP 6 digit.
-4. OTP diturunkan dengan HMAC dari `AUTH_SECRET`, jadi server bisa memeriksanya tanpa menyimpan apa pun.
+1. Server membuat *challenge* (uid + nonce acak 128-bit + waktu mulai) di cookie HttpOnly bertanda tangan `dots_pre`, berlaku 5 menit.
+2. Nomor 6 digit = HMAC(kunci turunan `AUTH_SECRET`, uid | nonce | jendela-60-detik). Browser mengambilnya dari
+   `GET /api/auth/code` dan menampilkannya di pop-up bar; nomor berganti otomatis tiap 60 detik tanpa refresh.
+3. `POST /api/auth/otp` menghitung ulang nomor **jendela saat ini** di server. Nomor jendela sebelumnya ditolak
+   (tanpa masa tenggang); maks. 3× salah ketik; batas percobaan per akun & per IP.
+4. Berhasil → cookie challenge dihapus, sesi dibuat. "Buat sesi verifikasi baru" mengganti nonce sehingga semua nomor lama mati.
 
-Jika `TELEGRAM_BOT_TOKEN` diisi, **OTP demo (`OTP_DEMO_CODE`) otomatis tidak berlaku lagi.**
-
-### Langkah aktivasi
-1. **Token yang dikirim di chat tidak bisa dipakai dan harus dianggap bocor.** Token bot yang valid berformat
-   `1234567890:AAE...` (angka, titik dua, kode). Yang dikirim tidak punya bagian angka di depannya.
-   Buka @BotFather → `/mybots` → pilih bot → **API Token → Revoke current token** → salin token baru yang lengkap.
-2. Di Vercel → Settings → Environment Variables, tambahkan:
-   - `TELEGRAM_BOT_TOKEN` = token baru
-   - `TELEGRAM_BOT_USERNAME` = username bot tanpa `@`
-   - `TELEGRAM_WEBHOOK_SECRET` = hasil `openssl rand -hex 32`
-3. Redeploy.
-4. Dari laptop (isi tiga variabel yang sama di `.env`): `npm run tg:setup -- https://dots1-roan.vercel.app`
-5. **Isi nomor HP asli setiap akun.** Data seed memakai nomor tersamar (`+62 812-••••••-4471`) yang tidak mungkin
-   cocok. Contoh: `npm run user:phone -- rina.marlina +6281234567890`. Ini hanya `UPDATE` data, skema tidak berubah.
-
-Batasan: pinned message di chat bot dipakai sebagai penyimpan sesi sementara. Jika pengguna memulai dua login
-bersamaan, hanya yang terakhir yang berlaku (perilaku yang wajar).
+**Batasan yang perlu dipahami:**
+- Nomor ditampilkan di layar yang sama tempat ia diketik, jadi ini **bukan faktor kedua** (tidak membuktikan
+  kepemilikan HP/perangkat lain). Ini hanya pemeriksaan kehadiran pengguna setelah password. Keamanan login kini
+  praktis bergantung pada password + rate limit.
+- Desain *stateless* (tanpa tabel baru): bila cookie `dots_pre` disalin sebelum dipakai, salinan itu tetap bisa
+  mengambil nomor aktif sampai challenge berakhir (maks. 5 menit). Penyalin sudah harus memegang cookie HttpOnly
+  milik browser yang lolos password. Untuk sekali-pakai yang ketat lintas instance serverless, simpan status challenge di database.
+- Rate limit di memori hanya "best effort" di Vercel; tambahkan aturan Rate Limit di Vercel Firewall untuk `/api/auth/*`.
 
 ## 4. Kamera: scan wajah & scan QR
 
@@ -99,7 +93,7 @@ bersamaan, hanya yang terakhir yang berlaku (perilaku yang wajar).
 
 1. **Ganti password semua akun.** Semua akun memakai `demo123`, yang tertulis di README. Tanpa ini, perbaikan lain
    tidak banyak berarti: siapa pun bisa login sebagai Admin. `npm run user:password -- rina.marlina '<password kuat>'`
-2. **Cabut token Telegram** yang sudah dikirim di chat (lihat bagian 3).
+2. **Cabut token Telegram** yang pernah dibagikan (bot tidak dipakai lagi; hapus variabel `TELEGRAM_*` di Vercel).
 3. **Ganti password database** bila password Postgres lama di riwayat git `docker-compose.yml` (commit sebelum
    "Change PostgreSQL password to a placeholder") pernah dipakai di tempat lain, termasuk Supabase. Menghapus dari file
    tidak menghapusnya dari riwayat git.
@@ -111,6 +105,5 @@ bersamaan, hanya yang terakhir yang berlaku (perilaku yang wajar).
 
 ## 6. Yang belum dicakup
 - Tidak ada penetration test eksternal; pengujian dilakukan lokal (PostgreSQL 16 + build produksi Next.js).
-- Telegram diuji dengan API Telegram tiruan (mock), karena token asli tidak tersedia. Uji sekali di produksi setelah aktivasi.
 - Logout tidak mencabut token di server (JWT 8 jam tetap sah sampai kedaluwarsa jika dicuri). Memperbaikinya butuh
   penyimpanan daftar token = perubahan database.

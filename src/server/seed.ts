@@ -6,7 +6,7 @@ import { DEMO_PASSWORD } from '../lib/shared';
  * ADMIN     : Rina Marlina
  * KURIR     : Budi Santoso (KR-001), Eko Prabowo (KR-002)
  * PENERIMA  : Dewi Lestari, Agus Prasetyo, Maya Putri, Hendra Wijaya, Siti Aminah, Rudi Hartono
- * Password semua akun: demo123  |  OTP simulasi: 123456
+ * Password semua akun: demo123  |  Verifikasi: nomor internal pada pop-up bar login
  * ============================================================= */
 export const USERS = [
   { id: 'rina', username: 'rina.marlina', nama: 'Rina Marlina', role: 'admin', status: 'TKO', dept: 'Administrasi Korporat', hp: '+62 812-••••••-4471', kurir: null },

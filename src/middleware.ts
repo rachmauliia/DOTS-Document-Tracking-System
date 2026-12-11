@@ -12,8 +12,12 @@ function buildCsp(nonce: string) {
     // 'strict-dynamic': hanya skrip ber-nonce (dari Next.js) + skrip yang dimuat olehnya.
     // 'wasm-unsafe-eval': dibutuhkan WebAssembly deteksi wajah (MediaPipe), BUKAN eval() JavaScript.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''}`,
-    // Atribut style={{...}} React butuh 'unsafe-inline' untuk style (bukan script).
-    `style-src 'self' 'unsafe-inline'`,
+    // Elemen <style> hanya boleh dari file sendiri / ber-nonce. 'unsafe-inline' DIBATASI ke atribut
+    // style="" (style-src-attr) karena React merender style={{...}} sebagai atribut; atribut style
+    // tidak bisa menjalankan skrip. Browser lama tanpa dukungan style-src-attr memakai style-src.
+    `style-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-inline'" : ''}`,
+    `style-src-elem 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-inline'" : ''}`,
+    `style-src-attr 'unsafe-inline'`,
     `img-src 'self' data: blob:`,
     `media-src 'self' blob:`,
     `font-src 'self' data:`,
@@ -46,7 +50,7 @@ function crossSite(req: NextRequest) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return false;
   if (req.headers.get('sec-fetch-site') === 'cross-site') return true;
   const origin = req.headers.get('origin');
-  if (!origin) return false; // mis. webhook server-ke-server (Telegram) tidak mengirim Origin
+  if (!origin) return false; // mis. klien server-ke-server tidak mengirim Origin
   try {
     const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
     return new URL(origin).host !== host;

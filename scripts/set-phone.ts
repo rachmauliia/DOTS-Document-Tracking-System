@@ -1,5 +1,5 @@
 /**
- * Mengisi nomor HP asli satu akun (dibutuhkan OTP Telegram; data seed memakai nomor tersamar).
+ * Mengisi nomor HP asli satu akun (data seed memakai nomor tersamar).
  * Hanya UPDATE data, skema tidak berubah.
  *   npm run user:phone -- rina.marlina +6281234567890
  */

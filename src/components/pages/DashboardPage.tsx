@@ -60,11 +60,14 @@ export default function DashboardPage() {
       <div className="hello-t"><h2>Selamat {sal}, <span>{me.nama}</span></h2><p className="hint">{n.length ? <>Ada <b>{n.length}</b>{txt}</> : 'Tidak ada tindakan tertunda saat ini.'}</p></div>
       <div className="when">{ic('clock')}<Clock /></div>{cta}</div>
   );
+  // Seluruh bagian (judul, daftar dokumen, dan tombol "Lihat semua") berada DI DALAM satu card;
+  // tombol ditempatkan di footer card sehingga tidak keluar frame / bertabrakan dengan card Aktivitas Terbaru.
   const todo = (h: string, s: string, L: Doc[], btns: ((d: Doc) => ReactNode) | undefined, none: string, sub: ReactNode, more?: ReactNode) => (
-    <>
+    <section className="card todo">
       <div className="sech"><h3>{ic('alert')}{h}</h3><span className="hint">{s}</span></div>
-      {L.length ? <><DocCards docs={L} btns={btns} />{more || <div style={{ height: 'var(--g)' }} />}</> : <div className="card"><Empty t={none} s={sub} i="check" /></div>}
-    </>
+      {L.length ? <DocCards docs={L} btns={btns} /> : <Empty t={none} s={sub} i="check" />}
+      {more ? <div className="card-ft">{more}</div> : null}
+    </section>
   );
   const feed = (
     <div className="card">
@@ -89,7 +92,7 @@ export default function DashboardPage() {
       </div>
       <div className="pair even"><StatusCard D={D} /><div className="card"><Chead i="alert" t="Indikator Penting" s="Hal yang perlu diperhatikan" /><Indicators D={D} /></div></div>
       {todo('Perlu Tindak Lanjut', lt.length + ' dokumen', lt.slice(0, 3), undefined, 'Tidak ada dokumen terlambat', '',
-        lt.length > 3 ? <div className="more"><button className="btn o sm" onClick={() => go('/tracking', 'Terlambat')}>Lihat semua ({lt.length})</button></div> : <div style={{ height: 'var(--g)' }} />)}
+        lt.length > 3 ? <button className="btn o sm" onClick={() => go('/tracking', 'Terlambat')}>Lihat semua ({lt.length})</button> : null)}
       {feed}
     </>;
   } else if (R === 'kurir') {

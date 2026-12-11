@@ -1,0 +1,20 @@
+import { codeFor, currentCode, checkCode, windowOf, CODE_PERIOD_SEC, CHALLENGE_TTL_SEC } from '../src/server/verification';
+let fails = 0; const ok = (n: string, c: boolean) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
+const t0 = 1_800_000_000, ch = { uid: 'agus', n: 'nonceA', t0, exp: t0 + CHALLENGE_TTL_SEC };
+const at = (s: number) => (t0 + s) * 1000;
+const c0 = currentCode(ch, at(0))!, c59 = currentCode(ch, at(59.9))!, c60 = currentCode(ch, at(60))!;
+ok('6 digit numeric', /^\d{6}$/.test(c0.code));
+ok('same code within the 60s window', c0.code === c59.code);
+ok('new code at 60s', c60.code !== c0.code && c60.window === 1);
+ok('countdown: expiresAt = t0+60s', c0.expiresAt === at(60));
+ok('current code accepted', checkCode(ch, c60.code, at(61)) === 'ok');
+ok('previous code rejected after expiry (flagged expired_code)', checkCode(ch, c0.code, at(60.5)) === 'expired_code');
+ok('code from 2 windows ago rejected as wrong', checkCode(ch, c0.code, at(125)) === 'wrong');
+ok('challenge expires after 5 min', checkCode(ch, codeFor('agus', 'nonceA', 4), at(300)) === 'challenge_expired' && windowOf(ch, at(300)) === null);
+ok('other nonce => different codes', codeFor('agus', 'nonceB', 0) !== c0.code);
+let distinct = true, seen = new Set<string>(); for (let w = 1; w < 20000; w++) { const a = codeFor('u', 'n', w - 1), b = codeFor('u', 'n', w); if (a === b) distinct = false; seen.add(b); }
+ok('consecutive codes never equal (20k windows)', distinct);
+ok('codes look random (unique ratio > 0.98)', seen.size / 19999 > 0.98);
+ok('non-digit / short input rejected', checkCode(ch, 'abc', at(1)) === 'wrong' && checkCode(ch, c0.code.slice(0, 5), at(1)) === 'wrong');
+ok('period is 60', CODE_PERIOD_SEC === 60);
+process.exit(fails ? 1 : 0);

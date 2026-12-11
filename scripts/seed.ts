@@ -12,7 +12,7 @@ import { pgConfig } from '../src/server/pgConfig';
     await c.query('COMMIT');
     console.log('✔ Data dummy dimasukkan.\n');
     console.table(USERS.map(u => ({ role: u.role, nama: u.nama, username: u.username, tipe: u.status, password: 'demo123' })));
-    console.log('OTP simulasi: 123456');
+    console.log('Verifikasi: nomor 6 digit tampil di pop-up bar halaman login (berganti tiap 60 detik).');
   } catch (e) {
     await c.query('ROLLBACK');
     throw e;

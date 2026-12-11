@@ -31,5 +31,5 @@ export const POST = (req: Request) => handle(async () => {
   reset(lockKey);
 
   const o = await startOtp(u.id);
-  return { ok: true, hp: maskHp(u.hp), channel: o.channel, tgLink: o.tgLink };
+  return { ok: true, hp: maskHp(u.hp), channel: o.channel, challengeExpiresAt: o.challengeExpiresAt };
 });

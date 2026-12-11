@@ -188,7 +188,7 @@ export function EvidenceModal({ id }: { id: string }) {
     const im = (s: string) => <img className="ev big" src={s} alt="" />;
     askReview({
       title: 'Periksa kembali bukti', desc: 'Pastikan bukti sudah benar.',
-      rows: [['ID Dokumen', <b className="id">{d.id}</b>], ['Dokumen', d.nama], ['Penerima', d.penerima],
+      rows: [['ID Dokumen', <b key="v" className="id">{d.id}</b>], ['Dokumen', d.nama], ['Penerima', d.penerima],
         ['QR dokumen', ev.qr ? <span className="okt">{ic('check')} Cocok ({ev.qr})</span> : 'Tidak dipindai'],
         ...(sec ? [['Scan wajah', im(ev.wajah!)] as [React.ReactNode, React.ReactNode]] : []), ['Foto Dokumen', im(ev.foto!)]],
       okLabel: 'Konfirmasi penyerahan',
@@ -268,7 +268,7 @@ export function IssueModal({ id, init }: { id: string; init?: { a: string; c: st
     if (a === 'Lainnya' && !cc) return setErr('Isi catatan jika memilih Lainnya.');
     askReview({
       title: 'Periksa kembali', desc: 'Pastikan alasan sudah benar.',
-      rows: [['ID Dokumen', <b className="id">{d.id}</b>], ['Penerima', d.penerima], ['Alasan', a], ['Catatan', cc || '-']],
+      rows: [['ID Dokumen', <b key="v" className="id">{d.id}</b>], ['Penerima', d.penerima], ['Alasan', a], ['Catatan', cc || '-']],
       okLabel: 'Simpan catatan', backFn: () => openModal(<IssueModal id={id} init={{ a, c: cc }} />),
       okFn: async () => {
         try {

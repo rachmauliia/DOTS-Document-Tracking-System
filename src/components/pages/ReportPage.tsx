@@ -20,11 +20,11 @@ export default function ReportPage() {
   let tb: React.ReactNode;
   if (rt === 'kurir') tb = <>{th(['No', 'Nomor ID', 'Kurir', 'Total', 'Diantar', 'Selesai', 'Progress'])}<tbody>{K.map((k, i) => {
     const t = n(d => d.kurirId === k.id), s = n(d => d.kurirId === k.id && d.stage === 'done'), p = t ? Math.round(s / t * 100) : 0;
-    return tr(k.id, [i + 1, <span className="id">{k.id}</span>, k.nama, t, n(d => d.kurirId === k.id && ['transit', 'failed', 'delivered'].includes(d.stage)), s,
+    return tr(k.id, [i + 1, <span key="id" className="id">{k.id}</span>, k.nama, t, n(d => d.kurirId === k.id && ['transit', 'failed', 'delivered'].includes(d.stage)), s,
       <><div className="pc"><span>↗ Selesai</span><b>{p}%</b></div><div className="pb2"><i style={{ width: p + '%' }} /></div></>]);
   })}</tbody></>;
-  else if (rt === 'jenis') tb = <>{th(['No', 'ID', 'Jenis', 'Total', 'Selesai'])}<tbody>{J.map((j, i) => tr(j.id, [i + 1, <span className="id">{j.id}</span>, j.nama, n(d => d.jenisId === j.id), n(d => d.jenisId === j.id && d.stage === 'done')]))}</tbody></>;
-  else tb = <>{th(['No', 'ID', 'Nama Dokumen', 'Jenis', 'Kurir', 'Status', 'Progress'])}<tbody>{D.map((d, i) => tr(d.id, [i + 1, <span className="id">{d.id}</span>, d.nama, d.jenis || '-', d.kurir || '-', <Badge d={d} />, <Prog d={d} />]))}</tbody></>;
+  else if (rt === 'jenis') tb = <>{th(['No', 'ID', 'Jenis', 'Total', 'Selesai'])}<tbody>{J.map((j, i) => tr(j.id, [i + 1, <span key="id" className="id">{j.id}</span>, j.nama, n(d => d.jenisId === j.id), n(d => d.jenisId === j.id && d.stage === 'done')]))}</tbody></>;
+  else tb = <>{th(['No', 'ID', 'Nama Dokumen', 'Jenis', 'Kurir', 'Status', 'Progress'])}<tbody>{D.map((d, i) => tr(d.id, [i + 1, <span key="id" className="id">{d.id}</span>, d.nama, d.jenis || '-', d.kurir || '-', <Badge key="st" d={d} />, <Prog key="pg" d={d} />]))}</tbody></>;
   const o = (v: string, l: string) => <option key={v} value={v}>{l}</option>;
   return (
     <>

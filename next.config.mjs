@@ -36,7 +36,11 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: securityHeaders },
       // Respons API berisi data pribadi: jangan pernah di-cache browser/CDN.
-      { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }] },
+      // CSP paling ketat untuk JSON (middleware tidak memasang CSP di /api, jadi tidak ada header ganda).
+      { source: '/api/:path*', headers: [
+        { key: 'Cache-Control', value: 'no-store, max-age=0' },
+        { key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" },
+      ] },
       // File model & wasm deteksi wajah boleh di-cache lama.
       { source: '/mediapipe/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       { source: '/models/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },

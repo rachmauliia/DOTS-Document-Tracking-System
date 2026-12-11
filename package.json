@@ -12,9 +12,10 @@
     "db:setup": "tsx scripts/migrate.ts && tsx scripts/seed.ts",
     "postinstall": "node scripts/copy-mediapipe.mjs",
     "prebuild": "node scripts/copy-mediapipe.mjs",
-    "tg:setup": "tsx scripts/telegram-setup.ts",
     "user:password": "tsx scripts/set-password.ts",
-    "user:phone": "tsx scripts/set-phone.ts"
+    "user:phone": "tsx scripts/set-phone.ts",
+    "test:verification": "tsx tests/verification.test.ts",
+    "test:browser": "node tests/browser-login.cjs ./test-screenshots"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.3.0",

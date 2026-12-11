@@ -33,7 +33,7 @@ export default function MasterPage({ kind }: { kind: 'mjenis' | 'mkurir' }) {
           setM(null); closeModal(); await refresh(); toast(c.t + ' disimpan.');
           if (out?.tempPassword) askReview({
             title: 'Akun kurir dibuat', desc: 'Catat dan berikan password awal ini kepada kurir secara langsung. Password tidak akan ditampilkan lagi.',
-            rows: [['Username', <b className="mono">{out.username}</b>], ['Password awal', <b className="mono">{out.tempPassword}</b>]],
+            rows: [['Username', <b key="v" className="mono">{out.username}</b>], ['Password awal', <b key="v" className="mono">{out.tempPassword}</b>]],
             okLabel: 'Sudah dicatat', okFn: closeModal, backFn: closeModal,
           });
         } catch (er2: any) { closeModal(); toast(er2.message, 'err'); }

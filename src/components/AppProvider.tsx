@@ -61,7 +61,7 @@ export default function AppProvider({ initial, children }: { initial: AppState; 
     if (!d || !canDo('manage', d, me)) return toast('Hanya dokumen yang belum diserahkan ke kurir yang bisa dihapus.', 'err');
     askReview({
       title: 'Hapus Dokumen', desc: 'Dokumen dan notifikasi terkait akan dihapus dari sistem.',
-      rows: [['ID', <b className="id">{d.id}</b>], ['Dokumen', d.nama], ['Penerima', d.penerima]], okLabel: 'Ya, hapus',
+      rows: [['ID', <b key="v" className="id">{d.id}</b>], ['Dokumen', d.nama], ['Penerima', d.penerima]], okLabel: 'Ya, hapus',
       okFn: async () => {
         try {
           await api('DELETE', '/api/docs/' + id);
@@ -79,7 +79,7 @@ export default function AppProvider({ initial, children }: { initial: AppState; 
     if (t === 'deliver') { setEvS(EV0); return setModal(<EvidenceModal id={id} />); }
     askReview({
       title: ACT[t].t, desc: ACT[t].d,
-      rows: [['ID Dokumen', <b className="id">{d.id}</b>], ['Dokumen', d.nama], ['Pengirim', d.pengirim], ['Penerima', d.penerima + ' (' + d.deptTujuan + ')'], ['Kurir', <b>{d.kurir || '-'}</b>], ['Dicatat oleh', me.nama + ' (' + { admin: 'Admin', kurir: 'Kurir', penerima: 'Penerima' }[me.role] + ')']],
+      rows: [['ID Dokumen', <b key="v" className="id">{d.id}</b>], ['Dokumen', d.nama], ['Pengirim', d.pengirim], ['Penerima', d.penerima + ' (' + d.deptTujuan + ')'], ['Kurir', <b key="v">{d.kurir || '-'}</b>], ['Dicatat oleh', me.nama + ' (' + { admin: 'Admin', kurir: 'Kurir', penerima: 'Penerima' }[me.role] + ')']],
       okLabel: 'Konfirmasi', backFn: () => openDetail(id),
       okFn: async () => {
         try { await api('POST', `/api/docs/${id}/action`, { type: t }); closeModal(); await refresh(); toast(ACT[t].t + ' berhasil untuk ' + id + '.'); }
