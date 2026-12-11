@@ -7,3 +7,6 @@ next-env.d.ts
 public/mediapipe/
 .env*
 !.env.example
+
+# metadata Supabase CLI lokal (berisi project ref & pooler URL)
+supabase/.temp/
