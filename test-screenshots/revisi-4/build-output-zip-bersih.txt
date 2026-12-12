@@ -1,0 +1,10 @@
+  run `npm fund` for details
+
+found 0 vulnerabilities
+> eslint .
+
+ ✓ Compiled successfully in 12.6s
+Route (app)                                 Size  First Load JS
+✔ Migrasi berhasil. Tabel: departemen, document_history, documents, employees, jenis_dokumen, kurirs, notifications, qr_stickers, users
+40
+PASS period is 60

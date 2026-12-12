@@ -81,7 +81,7 @@ npm run db:setup          # migrasi + seed ke DATABASE_URL lokal
 npm run lint              # ESLint (0 error, 0 warning)
 npm run build && SHOW_DEMO_LOGIN=true npm start
 npm run test:verification # 13 tes unit nomor verifikasi
-BASE_URL=http://localhost:3000 npm run test:browser   # 248 uji E2E Playwright (butuh Chromium + ffmpeg untuk uji kamera)
+BASE_URL=http://localhost:3000 npm run test:browser   # 243 uji E2E Playwright (butuh Chromium + ffmpeg untuk uji kamera)
 ```
 Suite E2E (`tests/e2e/`): `login`, `notif`, `handover`, `scanner`, `camera`, `charts`, `master`, `ui4`, `crawl`. Bisa dijalankan sebagian:
 `node tests/e2e/run-all.cjs scanner charts`. Uji memakai data seed (jalankan `npm run db:seed` dulu) dan mengubah status

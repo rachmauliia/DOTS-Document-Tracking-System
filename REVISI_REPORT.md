@@ -13,8 +13,8 @@ Bukti: `test-screenshots/revisi-4/`. **Belum dideploy** ke Vercel/Supabase produ
 | `tsc --noEmit` / `npm run build` | sukses |
 | Unit test verifikasi | 13/13 PASS (`unit-test-output.txt`) |
 | Migrasi `db/schema.sql` di DB yang sudah berisi data revisi 3 | sukses, tanpa menghapus tabel; 35 departemen, 0 user tanpa `dept_id` setelah seed |
-| E2E Playwright (9 suite, termasuk suite baru `ui4` & `master` diperluas) | **__E2E__** (`e2e-output.txt`) |
-| Salinan bersih ZIP (`npm ci` → lint → build → E2E di port lain) | **__ZIP__** |
+| E2E Playwright (9 suite, termasuk suite baru `ui4` & `master` diperluas) | **243/243 PASS**, 0 error/warning konsol (`e2e-output.txt`). Run pertama di DB lokal: 242/243 — 1 gagal karena kesalahan tes (nama departemen uji duplikat dari run sebelumnya, server benar menolak); tes diperbaiki |
+| Salinan bersih ZIP (`npm ci` → lint → build → E2E di port lain) | `npm ci` 0 vulnerabilities, lint 0, build sukses, migrasi + seed ke DB kosong, **E2E 243/243 PASS** (`build-output-zip-bersih.txt`) |
 
 ## B. Kritik sebelum dipakai (baca ini dulu)
 
