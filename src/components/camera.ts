@@ -37,11 +37,26 @@ export function shrink(src: CanvasImageSource, w: number, h: number, max = 480) 
 /* ======================= WAJAH ======================= */
 let detectorP: Promise<any> | null = null;
 
+/** Mengarahkan log stderr WebAssembly MediaPipe/TFLite ke tingkat console yang benar (lihat loadFaceDetector). */
+export function routeWasmLog(line: string) {
+  const t = String(line ?? '');
+  if (/^(INFO:|I\d{4} )/.test(t)) console.info('[MediaPipe]', t);
+  else if (/^(WARNING:|W\d{4} )/.test(t)) console.warn('[MediaPipe]', t);
+  else console.error('[MediaPipe]', t);
+}
+
 /** Memuat MediaPipe Face Detector (BlazeFace) yang di-host sendiri dari /mediapipe dan /models. */
 export function loadFaceDetector() {
   if (!detectorP) {
     detectorP = (async () => {
       const { FilesetResolver, FaceDetector } = await import('@mediapipe/tasks-vision');
+      // Akar masalah "Console Error: INFO: Created TensorFlow Lite XNNPACK delegate for CPU":
+      // runtime WebAssembly MediaPipe (Emscripten) menulis SEMUA log TFLite ke stderr, dan stderr bawaan Emscripten
+      // = console.error. Jadi pesan INFO biasa tampil sebagai error merah (dan memicu overlay Next.js).
+      // MediaPipe memakai `self.Module` (bila ada) sebagai konfigurasi modul, sehingga kita dapat memberi
+      // `printErr` resmi Emscripten yang mengarahkan log sesuai tingkatnya: INFO → console.info,
+      // WARNING → console.warn, selain itu (ERROR/FATAL/tidak dikenal) TETAP console.error.
+      (self as any).Module = { printErr: routeWasmLog };
       const fileset = await FilesetResolver.forVisionTasks('/mediapipe');
       return FaceDetector.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: '/models/blaze_face_short_range.tflite', delegate: 'CPU' },
@@ -94,7 +109,9 @@ export function startFaceScan(
       if (t - last > 100 && video.readyState >= 2 && video.videoWidth) {
         last = t;
         const ts = Math.max(performance.now(), lastTs + 1); lastTs = ts;
-        const res = det.detectForVideo(video, ts);
+        let res: any;
+        try { res = det.detectForVideo(video, ts); }
+        catch (e) { stop = true; cb.onBox(null); return cb.onError({ name: 'ModelError', cause: e }); } // jangan biarkan loop rAF mati diam-diam
         const faces = (res?.detections || []).filter((f: any) => (f.categories?.[0]?.score ?? 0) >= 0.7);
         const W = video.videoWidth, H = video.videoHeight;
         let st: FaceState;

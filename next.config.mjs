@@ -43,6 +43,7 @@ const nextConfig = {
       ] },
       // File model & wasm deteksi wajah boleh di-cache lama.
       { source: '/mediapipe/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
+      { source: '/zxing/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       { source: '/models/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
     ];
   },

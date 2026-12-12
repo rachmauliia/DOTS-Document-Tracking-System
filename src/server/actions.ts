@@ -167,15 +167,21 @@ const tempPassword = () => {
   return Array.from({ length: 12 }, () => A[randomInt(A.length)]).join('');
 };
 
+export const nextMasterId = (pre: string, ids: string[]) =>
+  pre + String(Math.max(0, ...ids.filter(i => i.startsWith(pre)).map(i => +i.slice(pre.length).replace(/\D/g, '') || 0)) + 1).padStart(3, '0');
+
 export async function masterCreate(kind: 'jenis' | 'kurir', b: any) {
-  const id = String(b.id || '').trim().toUpperCase(), nama = String(b.nama || '').trim(), hp = String(b.hp || '').trim();
-  if (!/^[A-Z0-9-]{3,12}$/.test(id)) throw new HttpError(400, '3-12 karakter: huruf, angka, minus.');
+  // ID dibuat SERVER (bukan dari input pengguna): awalan + nomor urut berikutnya, di dalam transaksi yang dikunci
+  // (advisory lock per tabel) sehingga dua admin yang menyimpan bersamaan tidak mendapat ID yang sama.
+  const nama = String(b.nama || '').trim(), hp = String(b.hp || '').trim();
   if (!nama) throw new HttpError(400, 'Nama wajib diisi.');
   if (kind === 'kurir' && !hp) throw new HttpError(400, 'No. HP wajib diisi.');
   if (nama.length > 120 || hp.length > 30) throw new HttpError(400, 'Data terlalu panjang.');
   return tx(async c => {
-    const tbl = kind === 'jenis' ? 'jenis_dokumen' : 'kurirs';
-    if ((await c.query(`SELECT 1 FROM ${tbl} WHERE id=$1`, [id])).rowCount) throw new HttpError(409, 'ID sudah dipakai.');
+    const tbl = kind === 'jenis' ? 'jenis_dokumen' : 'kurirs', pre = kind === 'jenis' ? 'JD-' : 'KR-';
+    await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['dots-master-' + tbl]);
+    const ids: string[] = (await c.query(`SELECT id FROM ${tbl}`)).rows.map((r: any) => r.id);
+    const id = nextMasterId(pre, ids);
     if (kind === 'jenis') { await c.query('INSERT INTO jenis_dokumen(id,nama) VALUES($1,$2)', [id, nama]); return { id }; }
     await c.query('INSERT INTO kurirs(id,nama,hp) VALUES($1,$2,$3)', [id, nama, hp]);
     // akun login kurir otomatis dengan password awal ACAK (ditampilkan sekali ke Admin)

@@ -25,8 +25,9 @@ async function typeCode(p, c) { await p.locator('.au-otp .ob').first().click(); 
 async function login(p, user, prov, pass = 'demo123') {
   await p.goto(B + '/login', { waitUntil: 'networkidle' });
   if (prov) { await p.getByRole('button', { name: new RegExp('Sign in with ' + prov) }).click(); await p.waitForSelector('.au-ph'); }
+  else { await p.getByRole('radio', { name: 'TKNO' }).click(); await p.waitForSelector('.au-tk'); }
   await p.fill('input[autocomplete=username]', user); await p.fill('input[autocomplete=current-password]', pass);
-  await p.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await p.getByRole('button', { name: /^Sign in$/i }).click();
   const c = await readCode(p);
   await typeCode(p, c);
   await p.waitForURL('**/dashboard', { timeout: 15000 });

@@ -4,10 +4,11 @@
  *
  * Mesin yang dipakai (berurutan):
  *  1. BarcodeDetector bawaan browser (Chrome Android/macOS/ChromeOS) dengan SEMUA format yang didukung perangkat.
- *  2. ZXing (@zxing/library, JavaScript murni, tanpa eval → aman untuk CSP) – dipakai di Chrome Windows,
- *     Firefox, dan Safari yang tidak punya BarcodeDetector. Membaca QR, Data Matrix, Aztec, PDF417,
- *     Code 128, Code 39, EAN-13, EAN-8, UPC-A, ITF, dan Codabar. (Code 93 & UPC-E hanya via BarcodeDetector.)
- *  3. jsQR sebagai pembaca QR cadangan (kuat untuk QR kecil/kontras rendah).
+ *  2. zxing-cpp (paket zxing-wasm, WebAssembly yang di-host sendiri di /zxing) – mesin utama di Chrome Windows,
+ *     Firefox, dan Safari. Membaca SEMUA format yang didukung zxing-cpp (QR, Micro QR, rMQR, Data Matrix, Aztec,
+ *     PDF417, MaxiCode, Code 128, Code 39, Code 93, EAN-13/8, UPC-A/E, ITF, Codabar, DataBar, dst.), termasuk
+ *     beberapa kode sekaligus dan kode yang diputar.
+ *  3. Cadangan bila WebAssembly gagal dimuat: ZXing-js (@zxing/library) + jsQR.
  *
  * Barcode 1D diputar 90° bila tidak terbaca (stiker sering difoto miring). Untuk gambar statis, frame juga
  * dipotong per bagian agar beberapa kode dalam satu foto (mis. dua stiker) dapat terbaca semuanya.
@@ -22,7 +23,47 @@ const LABEL: Record<string, string> = {
   QR_CODE: 'QR Code', DATA_MATRIX: 'Data Matrix', AZTEC: 'Aztec', PDF_417: 'PDF417', CODE_128: 'Code 128', CODE_39: 'Code 39', CODE_93: 'Code 93',
   EAN_13: 'EAN-13', EAN_8: 'EAN-8', UPC_A: 'UPC-A', UPC_E: 'UPC-E', ITF: 'ITF', CODABAR: 'Codabar',
 };
-export const formatLabel = (f: string) => LABEL[f] || f;
+const CPP_LABEL: Record<string, string> = {
+  QRCode: 'QR Code', MicroQRCode: 'Micro QR', RMQRCode: 'rMQR', DataMatrix: 'Data Matrix', PDF417: 'PDF417', MicroPDF417: 'MicroPDF417',
+  CompactPDF417: 'Compact PDF417', MaxiCode: 'MaxiCode', Code128: 'Code 128', Code39: 'Code 39', Code39Std: 'Code 39', Code39Ext: 'Code 39 Extended',
+  Code93: 'Code 93', EAN13: 'EAN-13', EAN8: 'EAN-8', UPCA: 'UPC-A', UPCE: 'UPC-E', ITF14: 'ITF-14', DataBar: 'DataBar', DataBarExp: 'DataBar Expanded',
+  DataBarLtd: 'DataBar Limited', AztecCode: 'Aztec', AztecRune: 'Aztec Rune', DXFilmEdge: 'DX Film Edge', ISBN: 'ISBN', Telepen: 'Telepen',
+};
+export const formatLabel = (f: string) => LABEL[f] || CPP_LABEL[f] || f;
+
+/* ---------- zxing-cpp (WebAssembly) ---------- */
+/** zxing-cpp melaporkan UPC-A sebagai EAN-13 berawalan 0 dan UPC-E dalam bentuk 13 digit.
+ *  Disamakan dengan BarcodeDetector/label kemasan: UPC-A 12 digit, UPC-E 8 digit. */
+function normUpc(h: ScanHit): ScanHit {
+  if (h.format === 'EAN13' && /^0\d{12}$/.test(h.text)) return { text: h.text.slice(1), format: 'UPCA' };
+  if (h.format === 'UPCE' && /^0[01]\d{11}$/.test(h.text)) return { text: upcACompress(h.text.slice(1)) || h.text.slice(1), format: 'UPCE' };
+  return h;
+}
+/** UPC-A (12 digit) → UPC-E (8 digit) bila bisa dikompres; null bila tidak. */
+function upcACompress(a: string): string | null {
+  const ns = a[0], m = a.slice(1, 6), p = a.slice(6, 11), ck = a[11];
+  if (!/^[01]$/.test(ns)) return null;
+  if (/^\d\d[012]00$/.test(m) && /^00\d{3}$/.test(p)) return ns + m.slice(0, 2) + p.slice(2) + m[2] + ck;
+  if (/^\d{3}00$/.test(m) && /^000\d\d$/.test(p)) return ns + m.slice(0, 3) + p.slice(3) + '3' + ck;
+  if (/^\d{4}0$/.test(m) && /^0000\d$/.test(p)) return ns + m.slice(0, 4) + p[4] + '4' + ck;
+  if (/^0000[5-9]$/.test(p) && m[4] !== '0') return ns + m + p[4] + ck;
+  return null;
+}
+type Cpp = (d: ImageData, max: number) => Promise<ScanHit[]>;
+let cppP: Promise<Cpp> | null = null;
+export function loadCpp(): Promise<Cpp> {
+  if (!cppP) {
+    cppP = import('zxing-wasm/reader').then(async Z => {
+      // File .wasm di-host sendiri (disalin oleh scripts/copy-mediapipe.mjs) — tanpa CDN pihak ketiga.
+      await Z.prepareZXingModule({ overrides: { locateFile: (p: string, pre: string) => (p.endsWith('.wasm') ? '/zxing/zxing_reader.wasm' : pre + p) }, fireImmediately: true });
+      return async (d: ImageData, max: number) => {
+        const r = await Z.readBarcodes(d, { formats: [], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: max });
+        return uniq(r.filter(x => x.isValid && x.text).map(x => normUpc({ text: x.text, format: String(x.format) })));
+      };
+    }).catch(e => { cppP = null; throw e; });
+  }
+  return cppP;
+}
 
 /* ---------- ZXing (dimuat sekali, hanya saat dibutuhkan) ----------
    Reader dipanggil satu per satu (bukan MultiFormatReader) karena MultiFormatReader mencetak console.warn
@@ -78,6 +119,8 @@ function rot90(lum: Uint8ClampedArray, w: number, h: number) {
 
 /** Satu percobaan baca pada ImageData. rotate=true juga mencoba versi 90° (untuk barcode 1D). */
 async function decodeImageData(d: ImageData, rotate: boolean): Promise<ScanHit | null> {
+  const cpp = await loadCpp().catch(() => null);
+  if (cpp) return (await cpp(d, 1))[0] || null;
   const zx = await loadZxing();
   const lum = gray(d);
   let hit = zx.decode(lum, d.width, d.height);
@@ -118,18 +161,25 @@ export function startBarcodeScan(video: HTMLVideoElement, onHits: (hits: ScanHit
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   (async () => {
     const native = await loadNative();
-    if (!native) await loadZxing().catch(() => null);
+    const cpp = native ? null : await loadCpp().catch(() => null);
+    if (!native && !cpp) await loadZxing().catch(() => null);
     if (stop) return;
-    onEngine?.(native ? 'BarcodeDetector' : 'ZXing');
+    onEngine?.(native ? 'BarcodeDetector' : cpp ? 'zxing-cpp' : 'ZXing');
     const tick = async (t: number) => {
       if (stop) return;
-      if (!busy && t - last > (native ? 120 : 220) && video.readyState >= 2 && video.videoWidth) {
+      if (!busy && t - last > (native ? 120 : cpp ? 150 : 220) && video.readyState >= 2 && video.videoWidth) {
         last = t; busy = true;
         try {
           let hits: ScanHit[] = [];
           if (native) {
             const r = await native.detect(video);
             hits = uniq(r.map((x: any) => ({ text: String(x.rawValue || ''), format: x.format })));
+          } else if (cpp) {
+            // zxing-cpp membaca beberapa kode sekaligus (maks. 8) dan mencoba rotasi/inversi sendiri.
+            const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(1, 1280 / Math.max(vw, vh));
+            canvas.width = Math.round(vw * s); canvas.height = Math.round(vh * s);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            hits = await cpp(ctx.getImageData(0, 0, canvas.width, canvas.height), 8);
           } else {
             // Bergantian: frame penuh, kotak tengah 60% (kode jauh), dan pita tengah vertikal (barcode 1D yang diputar).
             const vw = video.videoWidth, vh = video.videoHeight, k = n++ % 3;
@@ -181,6 +231,14 @@ export async function decodeImageAll(src: CanvasImageSource, W: number, H: numbe
     } catch { /* lanjut ke ZXing */ }
   }
   const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true })!;
+  const cpp = await loadCpp().catch(() => null);
+  if (cpp) {
+    const s = Math.min(1, 2000 / Math.max(W, H));
+    c.width = Math.max(1, Math.round(W * s)); c.height = Math.max(1, Math.round(H * s));
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    const all = await cpp(ctx.getImageData(0, 0, c.width, c.height), 8);
+    if (all.length) return all;
+  }
   const grab = (x: number, y: number, w: number, h: number, max: number) => {
     const s = Math.min(1, max / Math.max(w, h));
     c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));

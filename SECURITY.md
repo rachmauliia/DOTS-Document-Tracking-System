@@ -77,17 +77,30 @@ Telegram Bot API, webhook Telegram, dan layanan pesan eksternal **tidak dipakai 
   tinggal foto dokumen (+ scan wajah untuk Rahasia). Server tetap menolak `qr` yang tidak cocok bila klien lama
   mengirimnya, jadi kompatibel ke belakang.
 - **Multi-format.** `src/components/barcode.ts`: `BarcodeDetector` bawaan (semua format yang didukung perangkat),
-  lalu **ZXing** (`@zxing/library`, JavaScript murni, **tanpa `eval`** → tidak perlu melonggarkan CSP), lalu jsQR untuk QR.
-  Terbaca via ZXing: QR, Data Matrix, Aztec, PDF417, Code 128, Code 39, EAN-13, EAN-8, UPC-A, ITF, Codabar
-  (termasuk diputar 90°, dan 2 kode dalam satu foto → pengguna memilih). **Code 93 & UPC-E hanya** lewat
-  `BarcodeDetector` (Chrome Android/macOS/ChromeOS); reader ZXing-js 0.23 untuk keduanya rusak.
+  lalu **zxing-cpp** (paket `zxing-wasm`, WebAssembly yang **di-host sendiri** di `/zxing/zxing_reader.wasm`, tanpa CDN;
+  CSP cukup `'wasm-unsafe-eval'` yang sudah ada untuk MediaPipe, **tanpa** `'unsafe-eval'` JavaScript), lalu cadangan
+  ZXing-js + jsQR bila WebAssembly gagal dimuat. Teruji: QR, Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93,
+  EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (tegak & diputar 90°, 2 kode dalam satu foto → pengguna memilih).
+  Format lain yang didukung zxing-cpp (Micro QR, rMQR, MaxiCode, DataBar, MicroPDF417, ITF-14, dll.) ikut aktif
+  tetapi **belum diuji** dengan gambar nyata. (Catatan koreksi: di revisi 2, Code 93 dinyatakan tidak terbaca karena
+  "reader rusak"; ternyata gambar uji Code 93 dibuat tanpa digit cek wajib. Gambar sudah diperbaiki.)
+- **Pencocokan ke database.** Hasil pindai selalu ditampilkan (format + isi asli). Kode yang sama dengan ID/QR dokumen
+  yang ada → "sudah terdaftar" + tombol Lihat Dokumen (tidak bisa didaftarkan dua kali). Kode berformat ID tetapi
+  belum ada → boleh dipakai registrasi. Isi lain (teks bebas, URL tanpa ID) → ditampilkan, ditandai "belum terdaftar
+  dan bukan format ID", **tidak** dianggap ID valid.
 - Isi kode **divalidasi ulang di server** (`resolveId` di `actions.ts`): hanya huruf/angka/minus, 4–30 karakter, belum
   dipakai dokumen lain. Bila QR berisi URL, diambil parameter `id/doc/code/kode/qr` atau segmen terakhir path.
-- Kamera dimatikan saat kode diterima, saat modal ditutup, dan saat tab disembunyikan. Kamera dipakai aplikasi lain
+- Kamera dimatikan saat kode diterima, saat tombol **Hentikan Kamera** ditekan, saat modal ditutup, dan saat tab disembunyikan. Kamera dipakai aplikasi lain
   (`NotReadableError`), izin ditolak, kamera tidak ada, atau kamera terputus → pesan jelas + tombol **Coba lagi**,
   dan selalu ada opsi **Baca dari gambar**.
 - **Scan wajah** memakai MediaPipe Face Detector (di-host sendiri, tanpa CDN). Foto **hanya** diambil otomatis bila
   tepat satu wajah terdeteksi, cukup dekat, di tengah, cukup terang, dan stabil ±0,8 detik.
+  Log WebAssembly MediaPipe/TFLite diarahkan sesuai tingkatnya (`routeWasmLog` di `camera.ts`, lewat `Module.printErr`
+  resmi Emscripten): INFO → `console.info`, WARNING → `console.warn`, ERROR → tetap `console.error`. Sebelumnya semua
+  stderr WASM menjadi `console.error`, sehingga "INFO: Created TensorFlow Lite XNNPACK delegate for CPU" tampil merah.
+- **Nomor telepon tidak dipakai untuk verifikasi.** Respons `/api/auth/login` tidak lagi memuat nomor HP; layar
+  verifikasi menampilkan username. Nomor 085881354496 tidak ada di kode/konfigurasi; bila tersimpan di database
+  Anda, jalankan `db/hapus-nomor-085881354496.sql` (periksa dulu, lalu kosongkan).
 
 **Yang perlu dipahami tentang scan wajah:**
 - Ini **deteksi** wajah, bukan **pengenalan** wajah. Sistem memastikan ada satu wajah manusia di foto, tetapi

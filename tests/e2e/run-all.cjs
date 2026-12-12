@@ -1,7 +1,7 @@
 // Uji E2E lengkap. Pakai: BASE_URL=http://localhost:3000 node tests/e2e/run-all.cjs [suite ...]
 // Butuh database berisi data seed (npm run db:setup) dan SHOW_DEMO_LOGIN=true untuk akun demo.
 const { chromium, t, results } = require('./lib.cjs');
-const SUITES = { login: require('./login.cjs'), notif: require('./notif.cjs'), handover: require('./handover.cjs'), scanner: require('./scanner.cjs'), camera: require('./camera.cjs'), charts: require('./charts.cjs'), crawl: require('./crawl.cjs') };
+const SUITES = { login: require('./login.cjs'), notif: require('./notif.cjs'), handover: require('./handover.cjs'), scanner: require('./scanner.cjs'), camera: require('./camera.cjs'), charts: require('./charts.cjs'), master: require('./master.cjs'), crawl: require('./crawl.cjs') };
 (async () => {
   const pick = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SUITES);
   const br = await chromium.launch(); const bag = [];

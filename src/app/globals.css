@@ -985,7 +985,11 @@ input:focus,select:focus,textarea:focus,.sbar:focus-within{box-shadow:0 0 0 3px 
 .npop-f:hover{background:var(--lg);border-color:var(--pri);color:var(--corp)}
 .nw.open>.ib{background:var(--lg);border-color:var(--pri)}
 /* Ponsel: panel menempel pada viewport agar tidak terpotong tepi layar */
-@media(max-width:560px){.npop{position:fixed;left:8px;right:8px;top:64px;width:auto;max-width:none;max-height:calc(100dvh - 80px)}}
+/* Tablet: panel mengambang proporsional di dekat lonceng */
+@media(min-width:561px) and (max-width:1024px){.npop{width:360px;max-height:min(520px,calc(100dvh - 100px))}}
+/* Ponsel: pop-up ringkas (bukan layar penuh) – maks. ±62% tinggi layar, daftar di-scroll di dalam panel */
+@media(max-width:560px){.npop{position:fixed;left:auto;right:10px;top:62px;width:min(360px,calc(100vw - 20px));max-width:none;max-height:min(460px,62dvh);border-radius:14px}
+.npop-h{padding:10px 8px 8px 14px}.npop-i{padding:9px 8px;gap:10px}.npop-ic{width:32px;height:32px}.npop-t{-webkit-line-clamp:1}.npop-f{margin:4px 10px 10px;min-height:38px}}
 .nw.open>.ib:before,.nw.open>.ib:after{display:none!important}
 
 /* ═══ v26: Tombol aksi baris (Handover/Tracking) – satu ukuran untuk tabel, list, dan kartu ═══ */
@@ -1050,7 +1054,7 @@ input:focus,select:focus,textarea:focus,.sbar:focus-within{box-shadow:0 0 0 3px 
 .lgd.tg button:hover{border-color:var(--pri)}
 .trend{position:relative}
 .trend .hit{cursor:pointer;outline:none}.trend .hit:focus-visible{stroke:var(--pri);stroke-width:2}
-.ctip{position:absolute;transform:translate(-50%,-100%);pointer-events:none;z-index:5;min-width:170px;background:#111827;color:#F9FAFB;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;box-shadow:0 8px 20px rgba(0,0,0,.18);display:grid;gap:1px}
+.ctip{position:absolute;pointer-events:none;z-index:5;min-width:156px;max-width:min(240px,calc(100% - 8px));background:#111827;color:#F9FAFB;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;box-shadow:0 8px 20px rgba(0,0,0,.18);display:grid;gap:1px}
 .ctip b{font-size:12.5px;margin-bottom:2px}.ctip span{display:flex;align-items:center;gap:6px}.ctip i{width:8px;height:8px;border-radius:2px;flex:none}
 .ctip em{font-style:normal;margin-left:auto;font-weight:700;padding-left:12px}.ctip .ctip-t{border-top:1px solid rgba(255,255,255,.15);margin-top:3px;padding-top:3px;font-weight:600}
 [data-theme=dark] .ctip{background:#F3F4F6;color:#111827}[data-theme=dark] .ctip .ctip-t{border-color:rgba(0,0,0,.12)}
@@ -1068,3 +1072,28 @@ input:focus,select:focus,textarea:focus,.sbar:focus-within{box-shadow:0 0 0 3px 
 .adt-l time{font-size:12px;color:var(--tx2);white-space:nowrap}
 @media(max-width:700px){.af{gap:10px}.af-g{flex:1 1 100%}.af .sel{width:100%}.sgm{display:flex}.sgm button{flex:1}.af-d input{flex:1;width:auto}.af-r{margin-left:0;width:100%}.adt-l time{display:none}}
 .ap>.card,.ap>.pair>.card{margin-bottom:0}.ap{gap:var(--gap,16px)}
+
+/* ═══ v27: Login — pilihan tipe akun TKO/TKNO + tata letak di tengah layar ═══ */
+.au{padding:24px 16px}
+/* "safe centering": tetap di tengah vertikal, tetapi bila konten lebih tinggi dari layar (mis. keyboard ponsel terbuka) tidak terpotong di atas */
+.au>:first-child{margin-top:auto}.au>:last-child{margin-bottom:auto}
+.au-brand{margin-bottom:18px}.au-brand h1{font-size:24px}.au-brand p{font-size:13.5px}
+.au-card{max-width:400px;padding:26px 28px 22px}
+.au-lbl{text-align:center;font-size:13px;color:var(--tx2);margin:0 0 8px}
+.au-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--mut);border-radius:10px;margin-bottom:16px}
+.au-seg button{min-height:40px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:14px;font-weight:700;color:var(--tx2);letter-spacing:.3px;transition:background .15s,color .15s,box-shadow .15s}
+.au-seg button:hover{color:var(--tx)}
+.au-seg button.on{background:var(--k);color:#fff;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.au-seg button:focus-visible{outline:0;box-shadow:0 0 0 3px var(--kring)}
+.au-hint{font-size:12.5px;color:var(--tx2);font-style:italic;margin:12px 0 0;text-align:center}
+.au-tk{display:grid;gap:2px;background:var(--kt);border:1px solid #CFE5DB;border-radius:8px;padding:11px 13px;margin-bottom:16px;font-size:13px;line-height:1.45}
+.au-tk b{font-size:13.5px;color:var(--tx)}.au-tk span{color:var(--tx2)}
+[data-theme=dark] .au-tk,[data-theme=dark] .au-info{border-color:#24463A}
+.au-btn.dk{background:#111827}.au-btn.dk:hover{background:#1F2937}
+[data-theme=dark] .au-btn.dk{background:#F3F4F6;color:#111827}
+.au-help{text-align:center;font-size:12.5px;color:var(--tx2);margin-top:14px}.au-help b{color:var(--tx)}
+.au .au-terms{margin-top:8px}
+@media(max-width:420px){.au{padding:16px 12px}.au-card{padding:22px 18px 18px}.au-brand{margin-bottom:14px}}
+
+/* Tooltip grafik ringkas di ponsel agar muat di samping batang */
+@media(max-width:480px){.ctip{min-width:0;width:max-content;max-width:150px;font-size:11px;padding:6px 8px;line-height:1.45}.ctip b{font-size:11.5px}.ctip em{padding-left:8px}}

@@ -20,8 +20,7 @@ export default function MasterPage({ kind }: { kind: 'mjenis' | 'mkurir' }) {
     if (!m) return;
     const v: Record<string, string> = {}, er: Record<string, string> = {};
     c.cols.forEach(([k]) => { v[k] = (m.v[k] ?? '').trim(); });
-    if (m.edit) v.id = m.edit;
-    else { v.id = v.id.toUpperCase(); if (!/^[A-Z0-9-]{3,12}$/.test(v.id)) er.id = '3-12 karakter: huruf, angka, minus.'; else if (L.some(x => x.id === v.id)) er.id = 'ID sudah dipakai.'; }
+    v.id = m.edit || nextM(); // ID dibuat sistem; nilai final ditetapkan server saat disimpan
     if (!v.nama) er.nama = 'Nama wajib diisi.';
     if ('hp' in v && !v.hp) er.hp = 'No. HP wajib diisi.';
     setE(er); setM({ ...m, v }); if (Object.keys(er).length) return;
@@ -29,8 +28,9 @@ export default function MasterPage({ kind }: { kind: 'mjenis' | 'mkurir' }) {
       title: (m.edit ? 'Ubah ' : 'Tambah ') + c.t, desc: 'Periksa data sebelum disimpan.', rows: c.cols.map(([k, l]) => [l, v[k]] as [string, string]), okLabel: 'Simpan',
       okFn: async () => {
         try {
-          const out = m.edit ? await api('PATCH', `/api/master/${c.api}/${m.edit}`, v) : await api('POST', `/api/master/${c.api}`, v);
-          setM(null); closeModal(); await refresh(); toast(c.t + ' disimpan.');
+          const { id: _id, ...body } = v; void _id;
+          const out = m.edit ? await api('PATCH', `/api/master/${c.api}/${m.edit}`, body) : await api('POST', `/api/master/${c.api}`, body);
+          setM(null); closeModal(); await refresh(); toast(c.t + ' ' + (out?.id || v.id) + ' disimpan.');
           if (out?.tempPassword) askReview({
             title: 'Akun kurir dibuat', desc: 'Catat dan berikan password awal ini kepada kurir secara langsung. Password tidak akan ditampilkan lagi.',
             rows: [['Username', <b key="v" className="mono">{out.username}</b>], ['Password awal', <b key="v" className="mono">{out.tempPassword}</b>]],
@@ -53,8 +53,9 @@ export default function MasterPage({ kind }: { kind: 'mjenis' | 'mkurir' }) {
       {m && (
         <div className="card"><div className="mh"><h3>{ic(kind)}{m.edit ? 'Ubah' : 'Tambah'} {c.t}</h3><button className="x" onClick={() => setM(null)} aria-label="Tutup">{ic('x')}</button></div>
           <div className="form">{c.cols.map(([k, l]) => (
-            <div key={k} className={`f ${e[k] ? 'bad' : ''}`}><label>{l} <span className="req">*</span></label>
-              <input value={m.v[k] ?? ''} readOnly={k === 'id' && !!m.edit} className={k === 'id' && m.edit ? 'gray' : ''} onChange={x => setM({ ...m, v: { ...m.v, [k]: x.target.value } })} />
+            <div key={k} className={`f ${e[k] ? 'bad' : ''}`}><label>{l}{k === 'id' ? null : <> <span className="req">*</span></>}</label>
+              {k === 'id' ? <input value={m.edit || nextM()} readOnly aria-readonly="true" tabIndex={-1} className="gray mono" />
+                : <input value={m.v[k] ?? ''} onChange={x => setM({ ...m, v: { ...m.v, [k]: x.target.value } })} />}
               {e[k] && <div className="err">{e[k]}</div>}</div>))}</div>
           <div className="fbar"><button className="btn o" onClick={() => setM(null)}>Batal</button><button className="btn" onClick={check}>Simpan{ic('arrow')}</button></div></div>
       )}

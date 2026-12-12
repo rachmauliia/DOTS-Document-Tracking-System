@@ -1,4 +1,142 @@
-# Laporan Revisi & Final QA DOTS — PT Pupuk Kujang (Revisi 2)
+# Laporan Revisi 3 DOTS — Master Data, Barcode, Login TKO/TKNO, Responsif
+
+Tanggal: 12 Desember 2026 · Branch: `revisi-verifikasi-internal`
+Semua angka berasal dari perintah yang **dijalankan**: build produksi lokal (`next build` + `next start`) dengan
+PostgreSQL 16 berisi data seed, uji browser Playwright/Chromium. Bukti: `test-screenshots/revisi-3/`.
+**Belum dideploy ke Vercel / Supabase production** dan **Grade A belum diklaim** (domain production tidak dapat
+dijangkau dari lingkungan uji; proyek Supabase DOTS tidak ada di akun yang terhubung ke saya).
+
+## A. Ringkasan hasil uji
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run lint` | 0 error, 0 warning (`lint-output.txt`) |
+| `npm run build` | sukses (juga dari salinan bersih hasil ekstrak ZIP, lihat bagian E) |
+| Unit test verifikasi | 13/13 PASS (`unit-test-output.txt`) |
+| E2E Playwright (build produksi) | **lihat bagian E — hasil dari salinan bersih ZIP**, 0 error/warning konsol tak terduga (`e2e-output.txt`) |
+| Konsol saat scan wajah | 0 error. Masih ada 3 jenis **peringatan kuning** bawaan MediaPipe/Chromium WebGL (dicatat, tidak disembunyikan; lihat C.4) |
+
+## B. Kritik sebelum dipakai
+
+1. **Nomor 085881354496 tidak ada di kode.** Yang Anda lihat ("6285 588-••••-4496") adalah isi kolom `users.hp` di
+   database **Anda**, yang ditampilkan di layar verifikasi. Saya menghapus *tampilannya* (server tidak lagi mengirim
+   nomor HP saat login; layar verifikasi menampilkan username). Datanya sendiri **belum saya hapus**, karena saya
+   tidak punya akses ke database production. Skrip `db/hapus-nomor-085881354496.sql` disediakan: jalankan langkah
+   1 (periksa) dulu, baru langkah 2 (kosongkan). Bila nomor itu milik kurir, isi ulang No. HP resmi kurir lewat
+   Master Kurir.
+2. **Koreksi klaim revisi 2.** Saya sebelumnya menyatakan Code 93 tidak bisa dibaca karena "reader ZXing rusak".
+   Penyebab sebenarnya: **gambar uji Code 93 saya tidak valid** (dibuat tanpa 2 digit cek wajib). Gambar sudah
+   diperbaiki. Pemindai juga diganti ke **zxing-cpp (WebAssembly)** yang membaca Code 93 & UPC-E dan ±10–50× lebih
+   cepat (0,5 detik vs 1,3–5 detik per gambar di uji).
+3. **"Semua jenis barcode" tidak benar secara harfiah.** Yang **teruji**: 13 format di tabel D (tegak & diputar 90°).
+   Format lain zxing-cpp (Micro QR, rMQR, MaxiCode, DataBar, MicroPDF417, ITF-14, Telepen, dll.) aktif tetapi
+   **belum diuji** dengan gambar nyata. Keterbacaan nyata tetap bergantung pada fokus, cahaya, dan resolusi kamera.
+4. **Gambar uji masih sintetis.** Foto stiker asli tidak pernah tersimpan sebagai file di lingkungan saya. Mohon uji di
+   HP kurir/admin sungguhan (Chrome Android memakai pemindai bawaan; Chrome Windows/Firefox/Safari memakai zxing-cpp).
+5. **Peringatan kuning MediaPipe** (C.4) bukan error, tetapi masih terlihat di DevTools. Menghilangkannya berarti
+   menyembunyikan log, dan itu dilarang permintaan Anda.
+
+## C. Rincian per butir
+
+### C.1 Master Data – ID otomatis
+- Field ID **read-only** (tidak bisa diketik/diedit, tidak bisa difokus), menampilkan ID berikutnya (`JD-006`, `KR-003`, …).
+  Tanpa teks keterangan tambahan.
+- **ID ditetapkan server** (`masterCreate` di `src/server/actions.ts`): ID dari klien diabaikan; nomor urut dihitung di dalam
+  transaksi yang dikunci `pg_advisory_xact_lock` per tabel → dua admin yang menyimpan bersamaan tidak mendapat ID sama.
+  Toast menampilkan ID yang benar-benar tersimpan. Struktur tabel tidak diubah.
+
+### C.2 Nomor telepon 085881354496
+- `grep` seluruh source, konfigurasi, skrip, seed: **tidak ditemukan**. Seed hanya berisi nomor tersamar (`+62 812-••••••-4471`, dst.).
+- `/api/auth/login` tidak lagi mengirim `hp`; layar verifikasi: "Ketik nomor 6 digit … untuk akun **username**" (diuji 3 ukuran).
+- Verifikasi tetap memakai nomor internal (tidak bergantung nomor telepon). Database: lihat B.1.
+
+### C.3 Tooltip grafik
+- Posisi dihitung dari **ukuran asli tooltip**: di samping batang (kanan, atau kiri bila tidak muat); bila tidak muat di
+  kedua sisi → di atas batang. Selalu di dalam kontainer grafik. Versi ringkas (≤150 px, 11 px) di layar ≤480 px.
+- Desktop: hover. Keyboard: Tab/Enter. **Layar sentuh: ketuk = tooltip, ketuk lagi = detail, ketuk di luar = tutup.**
+- Uji: setiap batang di 1440/820/390 px → tooltip tidak keluar kontainer & tidak menutupi batang; uji sentuh terpisah.
+
+### C.4 Scan wajah kurir – console error
+- **Akar masalah:** runtime WebAssembly MediaPipe (Emscripten) menulis semua log TFLite ke stderr, dan stderr
+  bawaan Emscripten adalah `console.error`. Karena itu pesan *INFO: Created TensorFlow Lite XNNPACK delegate for CPU*
+  tampil merah dan memunculkan overlay Next.js "1 Issue".
+- **Perbaikan:** `printErr` resmi Emscripten diberikan lewat `self.Module` (didukung loader MediaPipe). Fungsi
+  `routeWasmLog` mengarahkan log per tingkat: INFO → `console.info`, WARNING → `console.warn`, ERROR/lainnya →
+  **tetap `console.error`**. Tidak ada log yang dibuang.
+- Tambahan: `detectForVideo` dibungkus try/catch → galat model dilaporkan ke UI (bukan error tak tertangani yang
+  menghentikan loop secara diam-diam).
+- Uji: detektor berjalan ("Wajah belum terdeteksi" dari kamera palsu); 0 console error; Batal/menutup modal mematikan
+  kamera; scan bisa dibuka ulang. **Sisa peringatan kuning (bukan error):** `OpenGL error checking is disabled`,
+  `Feedback manager requires a model with a single signature…` (keduanya dari MediaPipe), dan `GL Driver Message … GPU
+  stall due to ReadPixels` (Chromium, terutama pada GPU software/headless). Wajah **tidak dicocokkan** dengan identitas
+  (face matching). Sistem hanya memastikan ada satu wajah nyata; itu sudah begitu sejak awal.
+
+### C.5 Pemindai barcode — lihat bagian D
+
+### C.6 Notifikasi multi-perangkat
+- Desktop: dropdown 380 px di dekat lonceng. Tablet (561–1024 px): panel 360 px. Ponsel: pop-up ringkas
+  `min(360px, 100vw−20px)` × maks. **62% tinggi layar**, daftar di-scroll di dalam panel, tombol ×, klik luar/Escape
+  menutup, "Lihat Semua Notifikasi" tetap satu-satunya jalan ke `/notifikasi`. Read/unread & badge tetap dari server.
+- Uji 1440/820/390 px: panel ≤66% tinggi layar, tidak keluar viewport, tanpa scroll horizontal.
+
+### C.7 Login awal TKO / TKNO
+- "Pilih tipe akun" + segmen **TKO | TKNO** (TKO default) dikembalikan sesuai referensi.
+- **TKO** → 4 tombol *Sign in with ESS/MSS/SAP, PISMART/Identik, DOF, DEMPLON* + catatan "Karyawan organik (TKO)…"
+  → layar penyedia (Sign in with …, info, Username, Password, ← Back).
+- **TKNO** → kotak "Tenaga Kerja Non-Organik · Gunakan username & password dari IT Support", *Username TKNO*, Password,
+  tombol gelap **Sign In**, "Lupa password? **Hubungi IT Support ext. 1234**".
+- Server memvalidasi tipe: akun TKNO ditolak di jalur TKO dan sebaliknya, dengan pesan yang mengarahkan ke tipe yang benar.
+
+### C.8 Layout login & verifikasi
+- Kontainer di tengah horizontal & vertikal ("safe centering": bila konten lebih tinggi dari layar/keyboard terbuka,
+  tidak terpotong di atas). Kartu 400 px, padding 26/28 (ponsel 22/18), input & tombol ≥44 px, logo teks 24 px.
+- Kotak nomor verifikasi otomatis di-scroll ke tengah saat difokus di ponsel (keyboard tidak menutupi).
+- Uji 1440×900, 820×1180, 390×844: di tengah (selisih ≤24 px bila muat), tanpa scroll horizontal, tombol ≥44 px.
+  Uji iOS/Android memakai emulasi viewport Chromium, **bukan perangkat fisik**.
+
+## D. Pemindai barcode
+Mesin: `BarcodeDetector` bawaan → **zxing-cpp** (`zxing-wasm` 3.1.9, wasm di-host sendiri, cache 7 hari) →
+cadangan ZXing-js + jsQR. Fitur: tombol **Aktifkan / Hentikan Kamera**, umpan balik sukses (ikon + getar), satu hasil per
+pemindaian (pemindaian berhenti setelah terbaca; bila ada beberapa kode, pengguna memilih), error kamera
+ditolak/tidak ada/dipakai aplikasi lain/terputus + Coba lagi, "Baca dari gambar".
+
+| Format (teruji) | Tegak | 90° | | Pencocokan | Hasil |
+|---|---|---|---|---|---|
+| QR, Data Matrix, Aztec, PDF417 | ✓ | ✓ | | ID dokumen yang sudah ada (DOTS-0101) | "sudah terdaftar" + **Lihat Dokumen** |
+| Code 128, Code 39, **Code 93** | ✓ | ✓ | | ID baru (mis. DOTS-STK-0777) | "belum terdaftar, dapat dipakai registrasi" + Gunakan Data Ini |
+| EAN-13, EAN-8, UPC-A, **UPC-E** | ✓ | ✓ | | Teks bebas ("Halo, ini teks bebas!") | isi ditampilkan + "bukan format ID", tidak bisa dipakai |
+| ITF, Codabar | ✓ | ✓ | | 2 QR dalam satu foto | keduanya terdeteksi → pilih |
+
+Kamera langsung (kamera palsu Chromium): 2 QR, Code 128 diputar, Code 93, UPC-E diputar, EAN-13 → terbaca; Hentikan/Aktifkan
+3× berturut-turut → stream benar-benar mati; modal muat di 390 px. Waktu baca gambar 0,2–0,6 detik.
+
+## E. File diubah (Revisi 3)
+- **Baru:** `db/hapus-nomor-085881354496.sql`, fixture `qr-terdaftar.jpg`, `qr-teks-bebas.jpg`; fixture `code93*.jpg` dibuat ulang (valid).
+- **Diubah:** `LoginView.tsx`, `barcode.ts`, `camera.ts`, `charts.tsx`, `modals.tsx`, `pages/MasterPage.tsx`,
+  `server/actions.ts`, `app/api/auth/login/route.ts`, `middleware.ts` (aset `/zxing/` dikecualikan), `next.config.mjs`,
+  `globals.css` (blok v27), `scripts/copy-mediapipe.mjs` (+ salin wasm zxing), `package.json` (+`zxing-wasm`),
+  uji `tests/e2e/*`, README, SECURITY.
+- **Database:** tidak ada perubahan struktur. Tidak ada API eksternal baru. Tidak ada secret di frontend.
+
+## F. Checklist
+
+| Komponen | Status |
+|---|---|
+| Master Data ID otomatis, tidak dapat diketik | ✅ diuji (server-side, tanpa duplikasi) |
+| Nomor telepon lama | ✅ tidak ada di kode, tidak ditampilkan · ⏳ data DB: jalankan skrip SQL |
+| Tooltip grafik responsif (hover, tap, keyboard) | ✅ diuji 3 ukuran + sentuh |
+| Face recognition tanpa runtime error | ✅ 0 error (peringatan kuning bawaan library tetap ada) |
+| Barcode multi-format + pencocokan database | ✅ 13 format teruji |
+| Notifikasi pop-up ringkas multi-device | ✅ diuji 3 ukuran |
+| Login TKO & TKNO | ✅ |
+| Layout login & verifikasi di tengah, responsif | ✅ (emulasi viewport) |
+| Console | ✅ 0 error |
+| Build | ✅ SUCCESS |
+| Deployment production | ⏳ belum dideploy/diuji di Vercel; Grade A belum diverifikasi |
+
+---
+
+# (Arsip) Revisi 2 — Final QA
 
 Tanggal: 12 Desember 2026 · Branch git: `revisi-verifikasi-internal` (commit di atas `2f7c9ce`)
 Semua angka di bawah berasal dari perintah yang **benar-benar dijalankan** pada salinan bersih hasil ekstrak ZIP ini

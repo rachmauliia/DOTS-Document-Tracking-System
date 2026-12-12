@@ -11,7 +11,7 @@ import { codeFromScan, decodeImageFile, formatLabel, startBarcodeScan, type Scan
 /* ---------- kamera ---------- */
 export { camErr };
 
-type ScanSt = { k: 'starting' } | { k: 'scanning'; engine: string } | { k: 'error'; msg: string; retry: boolean } | { k: 'pick'; hits: ScanHit[] } | { k: 'ok'; hit: ScanHit };
+type ScanSt = { k: 'starting' } | { k: 'scanning'; engine: string } | { k: 'error'; msg: string; retry: boolean } | { k: 'pick'; hits: ScanHit[] } | { k: 'ok'; hit: ScanHit } | { k: 'paused' };
 
 /**
  * Kamera pemindai barcode multi-format (QR, Data Matrix, Code 128/39/93, EAN-13/8, UPC-A/E, ITF, Codabar, PDF417, Aztec).
@@ -85,7 +85,10 @@ export function BarcodeCamera({ onCode }: { onCode: (hit: ScanHit) => string | n
       <button type="button" className="lnk" onClick={restart}>Pindai ulang</button></div> : null}
     {st.k === 'ok' ? <div className="bsc-ok" role="status">{ic('check')}<span>{formatLabel(st.hit.format)} terbaca</span></div> : null}
     {warn ? <div className={warn.endsWith('…') ? 'hint' : 'err'} style={{ marginTop: 8 }} role={warn.endsWith('…') ? 'status' : 'alert'}>{warn}</div> : null}
+    {st.k === 'paused' ? <div className="bsc-e">{ic('camera')}<div><b>Kamera dihentikan</b><p>Tekan Aktifkan Kamera untuk memindai lagi.</p></div></div> : null}
     {st.k !== 'ok' ? <div className="acts" style={{ marginTop: 8 }}>
+      {live ? <button type="button" className="btn o sm" onClick={() => { setWarn(''); setSt({ k: 'paused' }); }}>{ic('x')}Hentikan Kamera</button>
+        : st.k === 'paused' ? <button type="button" className="btn sm" onClick={restart}>{ic('camera')}Aktifkan Kamera</button> : null}
       <label className="btn o sm">{ic('upload')}Baca dari gambar<input type="file" accept="image/*" hidden onChange={e => fromFile(e.target)} /></label>
     </div> : null}
   </div>;
@@ -347,34 +350,45 @@ export function KurirModal({ id }: { id: string }) {
 
 /* ---------- pemindai barcode/QR (khusus registrasi) ---------- */
 export function ScanModal({ onUse }: { onUse: (r: { qr: string; nama?: string; tipe?: string }) => void }) {
-  const { docs, st, closeModal } = useDots();
+  const { docs, st, closeModal, openDetail } = useDots();
   const [step, setStep] = useState<'start' | 'cam' | 'result'>('start');
-  const [res, setRes] = useState<{ id: string; qr: string; raw: string; format: string; ext: boolean; meta: { nama: string; tipe: string } | null } | null>(null);
+  type Res = { kind: 'new' | 'known' | 'invalid'; id: string; qr: string; raw: string; format: string; msg: string; doc?: (typeof docs)[number]; meta: { nama: string; tipe: string } | null };
+  const [res, setRes] = useState<Res | null>(null);
 
+  // Hasil pindai SELALU ditampilkan. Kode dicocokkan ke data dokumen: terdaftar → tunjukkan dokumennya;
+  // belum terdaftar & format ID valid → boleh dipakai untuk registrasi; selain itu → hanya ditampilkan isinya.
   const got = (hit: ScanHit) => {
-    const c = codeFromScan(hit.text), x = resolveId({ metode: 'QR', qr: c }, docs, () => nextDocId(docs.map(d => d.id)));
-    if (x.err) return `${formatLabel(hit.format)} terbaca: "${hit.text.slice(0, 60)}${hit.text.length > 60 ? '…' : ''}". ${x.err}`;
-    setRes({ id: x.id!, qr: c, raw: hit.text, format: hit.format, ext: c !== x.id, meta: st.stikers[c] || null });
+    const c = codeFromScan(hit.text), known = docs.find(d => d.id === c || d.qr === c);
+    const base = { qr: c, raw: hit.text, format: hit.format, meta: st.stikers[c] || null };
+    if (known) setRes({ ...base, kind: 'known', id: known.id, doc: known, msg: 'Kode sudah terdaftar pada dokumen ' + known.id + '.' });
+    else {
+      const x = resolveId({ metode: 'QR', qr: c }, docs, () => nextDocId(docs.map(d => d.id)));
+      setRes(x.err ? { ...base, kind: 'invalid', id: '-', msg: 'Kode belum terdaftar dan bukan format ID dokumen DOTS. ' + x.err }
+        : { ...base, kind: 'new', id: x.id!, msg: 'Kode belum terdaftar. Dapat dipakai untuk registrasi dokumen baru.' });
+    }
     setTimeout(() => setStep('result'), 450); // beri waktu umpan balik "terbaca" terlihat
     return null;
   };
+  const icn = res?.kind === 'new' ? 'okc' : res?.kind === 'known' ? 'okc inf' : 'okc bad';
   return (
     <div className="ov"><div className="mod sm" role="dialog" aria-modal="true" aria-labelledby="scan-t"><div className="mh"><h2 id="scan-t">Pemindai Barcode / QR</h2><button className="x" onClick={closeModal} aria-label="Tutup">{ic('x')}</button></div>
       {step === 'start' && <>
         <p className="hint c" style={{ marginTop: 6 }}>Arahkan kamera ke barcode atau QR pada stiker dokumen.</p><div className="qrc">{ic('qr')}</div>
-        <button className="btn" style={{ width: '100%', padding: 12 }} onClick={() => setStep('cam')}>{ic('camera')}Buka Kamera</button>
-        <div className="note" style={{ marginTop: 14 }}>{ic('info')}<span>Izinkan akses kamera saat diminta browser. Mendukung QR, Data Matrix, Aztec, PDF417, Code 128, Code 39, EAN-13, EAN-8, UPC-A, ITF, dan Codabar (Code 93 & UPC-E pada browser dengan pemindai bawaan, mis. Chrome Android).</span></div></>}
+        <button className="btn" style={{ width: '100%', padding: 12 }} onClick={() => setStep('cam')}>{ic('camera')}Aktifkan Kamera</button>
+        <div className="note" style={{ marginTop: 14 }}>{ic('info')}<span>Izinkan akses kamera saat diminta browser. Mendukung barcode 2D (QR, Micro QR, Data Matrix, Aztec, PDF417, MaxiCode) dan 1D (Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar, DataBar). Pastikan kode terang, fokus, dan utuh di dalam bingkai.</span></div></>}
       {step === 'cam' && <>
         <BarcodeCamera onCode={got} />
         <div className="acts" style={{ marginTop: 12 }}><button className="btn o" onClick={closeModal}>Tutup</button></div></>}
       {step === 'result' && res && <>
-        <div className="okc">{ic('check')}</div><h3 className="c" style={{ fontSize: 18, margin: '0 0 4px' }}>{formatLabel(res.format)} Berhasil Dipindai</h3>
-        <p className="hint c">{res.meta ? 'Data stiker ditemukan. Lanjut isi form.' : 'Kode terbaca. Lanjut isi form.'}</p>
-        <dl className="kv res"><dt>ID Dokumen</dt><dd><b>{res.id}</b></dd><dt>Kode</dt><dd className="mono">{res.qr}</dd>
-          {res.raw.toUpperCase() !== res.qr ? <><dt>Isi asli</dt><dd className="mono" style={{ wordBreak: 'break-all' }}>{res.raw}</dd></> : null}
-          <dt>Nama Dokumen</dt><dd>{res.meta ? res.meta.nama : '-'}</dd><dt>Jenis Dokumen</dt><dd>{res.meta ? res.meta.tipe : '-'}</dd>
-          <dt>Tanggal Registrasi</dt><dd>{new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></dl>
-        <button className="btn" style={{ width: '100%', padding: 12 }} onClick={() => { onUse({ qr: res.qr, nama: res.meta?.nama, tipe: res.meta?.tipe }); closeModal(); }}>Gunakan Data Ini</button>
+        <div className={icn}>{ic(res.kind === 'new' ? 'check' : res.kind === 'known' ? 'info' : 'alert')}</div>
+        <h3 className="c" style={{ fontSize: 18, margin: '0 0 4px' }}>{formatLabel(res.format)} Berhasil Dipindai</h3>
+        <p className={`c scan-st ${res.kind}`} role="status">{res.msg}</p>
+        <dl className="kv res"><dt>Format</dt><dd>{formatLabel(res.format)}</dd><dt>Isi barcode</dt><dd className="mono" style={{ wordBreak: 'break-all' }}>{res.raw}</dd>
+          {res.kind !== 'invalid' ? <><dt>ID Dokumen</dt><dd><b>{res.id}</b></dd></> : null}
+          {res.kind === 'known' && res.doc ? <><dt>Nama Dokumen</dt><dd>{res.doc.nama}</dd><dt>Status</dt><dd>{res.doc.status}</dd></> : null}
+          {res.kind === 'new' ? <><dt>Nama Dokumen</dt><dd>{res.meta ? res.meta.nama : '-'}</dd><dt>Jenis Dokumen</dt><dd>{res.meta ? res.meta.tipe : '-'}</dd></> : null}</dl>
+        {res.kind === 'new' ? <button className="btn" style={{ width: '100%', padding: 12 }} onClick={() => { onUse({ qr: res.qr, nama: res.meta?.nama, tipe: res.meta?.tipe }); closeModal(); }}>Gunakan Data Ini</button> : null}
+        {res.kind === 'known' ? <button className="btn" style={{ width: '100%', padding: 12 }} onClick={() => { closeModal(); openDetail(res.id); }}>Lihat Dokumen {res.id}</button> : null}
         <button className="btn o" style={{ width: '100%', marginTop: 8 }} onClick={() => setStep('cam')}>Scan Ulang</button></>}
     </div></div>
   );

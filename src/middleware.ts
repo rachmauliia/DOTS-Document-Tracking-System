@@ -93,6 +93,6 @@ export async function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     // semua path kecuali aset statis (header statis tetap dipasang lewat next.config.mjs)
-    '/((?!_next/static|_next/image|favicon.ico|mediapipe/|models/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|mediapipe/|zxing/|models/).*)',
   ],
 };

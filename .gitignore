@@ -10,3 +10,5 @@ public/mediapipe/
 
 # metadata Supabase CLI lokal (berisi project ref & pooler URL)
 supabase/.temp/
+public/zxing/
+test-screenshots/e2e/

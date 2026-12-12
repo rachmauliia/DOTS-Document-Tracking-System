@@ -1,7 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { handle, body } from '../../../../server/api';
 import { query } from '../../../../server/db';
-import { maskHp } from '../../../../server/auth';
 import { startOtp } from '../../../../server/otp';
 import { clientIp, hit, reset } from '../../../../server/rateLimit';
 import { LOGIN_PROVIDERS } from '../../../../lib/shared';
@@ -34,10 +33,11 @@ export const POST = (req: Request) => handle(async () => {
     return err('Username atau password salah.', 401);
   }
   if (u.status !== tipe) return err(u.status === 'TKO'
-    ? 'Akun karyawan organik (TKO): masuk melalui salah satu tombol "Sign in with …".'
-    : 'Akun non-organik (TKNO): masuk melalui form Username & Password di halaman awal.');
+    ? 'Akun ini terdaftar sebagai TKO. Pilih tipe akun TKO, lalu masuk melalui salah satu metode login.'
+    : 'Akun ini terdaftar sebagai TKNO. Pilih tipe akun TKNO, lalu masuk dengan username & password dari IT Support.');
   reset(lockKey);
 
   const o = await startOtp(u.id);
-  return { ok: true, hp: maskHp(u.hp), channel: o.channel, challengeExpiresAt: o.challengeExpiresAt };
+  // Nomor HP TIDAK dikirim: verifikasi memakai nomor internal di layar, bukan SMS/WhatsApp ke nomor telepon.
+  return { ok: true, akun: u.username, channel: o.channel, challengeExpiresAt: o.challengeExpiresAt };
 });

@@ -75,15 +75,16 @@ Alur: **Admin daftarkan → Admin kirim ke kurir → Kurir serahkan ke penerima 
    # produksi:
    npm run build && npm start
    ```
-6. **Login:** buka http://localhost:3000 → akun **TKO**: klik salah satu tombol *Sign in with …*; akun **TKNO**: isi form di halaman
-   awal. Password `demo123` → ketik nomor 6 digit yang tampil di pop-up (berganti tiap 60 detik). Untuk mencoba tiap peran, logout lalu login dengan akun lain.
+6. **Login:** buka http://localhost:3000 → pilih tipe akun: **TKO** → klik salah satu tombol *Sign in with …*; **TKNO** → isi
+   form *Username TKNO* & password. Password `demo123` → ketik nomor 6 digit yang tampil di pop-up (berganti tiap 60 detik). Untuk mencoba tiap peran, logout lalu login dengan akun lain.
    (Daftar akun demo di halaman login hanya muncul bila `SHOW_DEMO_LOGIN=true`.)
 
 Kamera (scan barcode / foto bukti / scan wajah) butuh `localhost` atau HTTPS.
 Tombol **Reset Simulation** (hanya Admin) mengembalikan data ke kondisi awal; **default mati**, aktifkan dengan `ALLOW_RESET=true` (jangan di produksi).
-Pemindai barcode (hanya di Registrasi) memakai BarcodeDetector bawaan, ZXing, dan jsQR: QR, Data Matrix, Aztec, PDF417,
-Code 128/39, EAN-13/8, UPC-A, ITF, Codabar (Code 93/UPC-E via BarcodeDetector). Scan wajah memakai MediaPipe yang di-host sendiri
-(file wasm disalin otomatis ke `public/mediapipe` saat `npm install`/`npm run build`).
+Pemindai barcode (hanya di Registrasi) memakai BarcodeDetector bawaan lalu zxing-cpp (WebAssembly, di-host sendiri):
+QR, Data Matrix, Aztec, PDF417, Code 128/39/93, EAN-13/8, UPC-A/E, ITF, Codabar (teruji), plus format lain zxing-cpp.
+Scan wajah memakai MediaPipe yang di-host sendiri. File wasm keduanya disalin otomatis ke `public/mediapipe` dan
+`public/zxing` saat `npm install`/`npm run build`.
 
 ---
 

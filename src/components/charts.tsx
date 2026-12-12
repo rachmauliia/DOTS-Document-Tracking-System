@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDots } from './ctx';
 import { evts, fmt } from '../lib/shared';
 import { ic } from '../lib/icons';
@@ -127,6 +127,8 @@ export function ActivityPanel() {
 function Bars({ buckets, vis, sel, onSel }: { buckets: Bucket[]; vis: TK[]; sel: number; onSel: (i: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0), [tip, setTip] = useState<number | null>(null);
+  const tipRef = useRef<HTMLDivElement>(null), ptr = useRef('mouse');
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useEffect(() => {
     const el = ref.current; if (!el) return;
     const upd = () => setW(Math.floor(el.clientWidth));
@@ -138,8 +140,35 @@ function Bars({ buckets, vis, sel, onSel }: { buckets: Bucket[]; vis: TK[]; sel:
   const H = W < 480 ? 220 : 260, PL = 30, PR = 6, PT = 18, B = H - 26, CH = B - PT, gw = W ? (W - PL - PR) / N : 0, bw = Math.max(3, Math.min(36, Math.floor(gw * .6)));
   const ym = Math.max(4, Math.ceil(Math.max(0, ...buckets.map(b => b.tot)) / 4) * 4), X = (i: number) => PL + i * gw + gw / 2, Y = (v: number) => B - v / ym * CH, every = Math.max(1, Math.ceil(44 / (gw || 1)));
   const T = tip !== null ? buckets[tip] : null;
+  // Posisi tooltip dihitung dari ukuran aslinya: di samping batang (kanan, atau kiri bila tidak muat), tidak pernah
+  // keluar dari kontainer grafik, dan tidak menutupi batang yang sedang ditunjuk.
+  useLayoutEffect(() => {
+    const el = tipRef.current;
+    if (tip === null || !el || !W) { setPos(null); return; }
+    const tw = el.offsetWidth, th = el.offsetHeight, x = X(tip), gap = 10, half = bw / 2;
+    let left = x + half + gap;
+    if (left + tw > W - 4) left = x - half - gap - tw;
+    let top = Math.min(Math.max(4, Y(buckets[tip].tot) - th / 2), H - th - 4);
+    if (left < 4) { // tidak muat di kedua sisi (layar sangat sempit): taruh DI ATAS batang
+      left = Math.min(Math.max(4, x - tw / 2), W - tw - 4);
+      top = Math.max(4, Y(buckets[tip].tot) - th - 8);
+    }
+    setPos({ left: Math.round(left), top: Math.round(top) });
+  }, [tip, W, vis.join(), buckets]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Layar sentuh: ketuk di luar grafik menutup tooltip.
+  useEffect(() => {
+    if (tip === null) return;
+    const out = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setTip(null); };
+    document.addEventListener('pointerdown', out);
+    return () => document.removeEventListener('pointerdown', out);
+  }, [tip]);
+  const tap = (i: number) => {
+    // Sentuhan pertama pada batang menampilkan tooltip; sentuhan kedua membuka detail. Mouse/keyboard langsung detail.
+    if (ptr.current !== 'mouse' && tip !== i) { setTip(i); return; }
+    onSel(i);
+  };
   return (
-    <div className="trend" ref={ref} onMouseLeave={() => setTip(null)}>
+    <div className="trend" ref={ref} onMouseLeave={() => { if (ptr.current === 'mouse') setTip(null); }}>
       {W ? <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Grafik tren aktivitas. Gunakan Tab untuk berpindah antar batang, Enter untuk detail.">
         {[0, 1, 2, 3, 4].map(k => { const y = Math.round(B - CH * k / 4) + .5; return <g key={k}><line x1={PL} x2={W - PR} y1={y} y2={y} stroke="var(--grid)" /><text x={PL - 8} y={y + 4} fontSize="11" textAnchor="end" fill="currentColor">{ym * k / 4}</text></g>; })}
         {buckets.map((b, i) => {
@@ -152,10 +181,11 @@ function Bars({ buckets, vis, sel, onSel }: { buckets: Bucket[]; vis: TK[]; sel:
         })}
         {buckets.map((b, i) => <rect key={'h' + i} className="hit" x={PL + i * gw} y={PT} width={gw} height={CH} fill="transparent" tabIndex={0} role="button"
           aria-label={`${b.long}: ${b.tot} aktivitas. ${ATYPES.filter(t => vis.includes(t.k)).map(t => t.l + ' ' + b.by[t.k]).join(', ')}`} aria-pressed={sel === i}
-          onMouseEnter={() => setTip(i)} onFocus={() => setTip(i)} onBlur={() => setTip(null)} onClick={() => onSel(i)}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(i); } }} />)}
+          onPointerDown={e => { ptr.current = e.pointerType || 'mouse'; }} onMouseEnter={() => { if (ptr.current === 'mouse') setTip(i); }}
+          onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setTip(i); }} onBlur={() => { if (ptr.current === 'mouse') setTip(null); }} onClick={() => tap(i)}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTip(i); onSel(i); } }} />)}
       </svg> : null}
-      {T && tip !== null ? <div className="ctip" role="tooltip" style={{ left: Math.min(Math.max(X(tip), 90), W - 90), top: Math.max(4, Y(T.tot) - 12) }}>
+      {T && tip !== null ? <div className="ctip" ref={tipRef} role="tooltip" style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' }}>
         <b>{T.long}</b>{ATYPES.filter(t => vis.includes(t.k)).map(t => <span key={t.k}><i style={{ background: t.c }} />{t.l}<em>{T.by[t.k]}</em></span>)}
         <span className="ctip-t">Total<em>{T.tot}</em></span></div> : null}
     </div>
