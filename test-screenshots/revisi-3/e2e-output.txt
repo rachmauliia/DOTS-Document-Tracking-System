@@ -20,8 +20,8 @@
   PASS desktop: layar verifikasi di tengah & tanpa scroll horizontal
   PASS desktop: pop-up tidak menutupi form & di dalam layar
   PASS desktop: pop-up berbentuk pill
-  PASS hitung mundur berjalan (60s → 58s)
-  PASS nomor berganti otomatis tanpa reload (687960 → 296783)
+  PASS hitung mundur berjalan (60s → 57s)
+  PASS nomor berganti otomatis tanpa reload (436452 → 916270)
   PASS nomor lama ditolak server
   PASS nomor yang berlaku → masuk dashboard
   PASS tablet: deskripsi login ≤2 kalimat & menyebut PT Pupuk Kujang ("Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang.")
@@ -112,53 +112,53 @@
 
 # Pemindai barcode multi-format (Registrasi)
   PASS tanpa kamera: pesan jelas + tombol Coba lagi + opsi baca dari gambar
-  PASS aztec-rot90.jpg: terbaca DOTS-AZ-0101 (645 ms)
-  PASS aztec.jpg: terbaca DOTS-AZ-0101 (532 ms)
-  PASS codabar-rot90.jpg: terbaca A40156B (562 ms)
-  PASS codabar.jpg: terbaca A40156B (548 ms)
-  PASS code128-rot90.jpg: terbaca KJG-REG-2026 (553 ms)
-  PASS code128.jpg: terbaca KJG-REG-2026 (554 ms)
-  PASS code39-rot90.jpg: terbaca DOC12345L (584 ms)
-  PASS code39.jpg: terbaca DOC12345L (596 ms)
-  PASS code93-rot90.jpg: terbaca DOC93 (561 ms)
-  PASS code93.jpg: terbaca DOC93 (547 ms)
-  PASS datamatrix-rot90.jpg: terbaca DOTS-DM-0101 (548 ms)
+  PASS aztec-rot90.jpg: terbaca DOTS-AZ-0101 (637 ms)
+  PASS aztec.jpg: terbaca DOTS-AZ-0101 (547 ms)
+  PASS codabar-rot90.jpg: terbaca A40156B (549 ms)
+  PASS codabar.jpg: terbaca A40156B (545 ms)
+  PASS code128-rot90.jpg: terbaca KJG-REG-2026 (581 ms)
+  PASS code128.jpg: terbaca KJG-REG-2026 (581 ms)
+  PASS code39-rot90.jpg: terbaca DOC12345L (577 ms)
+  PASS code39.jpg: terbaca DOC12345L (550 ms)
+  PASS code93-rot90.jpg: terbaca DOC93 (530 ms)
+  PASS code93.jpg: terbaca DOC93 (565 ms)
+  PASS datamatrix-rot90.jpg: terbaca DOTS-DM-0101 (551 ms)
   PASS datamatrix.jpg: terbaca DOTS-DM-0101 (532 ms)
-  PASS ean13-rot90.jpg: terbaca 8991234567891 (562 ms)
-  PASS ean13.jpg: terbaca 8991234567891 (564 ms)
-  PASS ean8-rot90.jpg: terbaca 12345670 (536 ms)
-  PASS ean8.jpg: terbaca 12345670 (553 ms)
-  PASS itf-rot90.jpg: terbaca 12345678 (530 ms)
-  PASS itf.jpg: terbaca 12345678 (548 ms)
-  PASS nocode.jpg: gambar tanpa kode → pesan "tidak dikenali" (450 ms)
-  PASS pdf417-rot90.jpg: terbaca DOTS-PDF-0101 (553 ms)
-  PASS pdf417.jpg: terbaca DOTS-PDF-0101 (539 ms)
+  PASS ean13-rot90.jpg: terbaca 8991234567891 (581 ms)
+  PASS ean13.jpg: terbaca 8991234567891 (567 ms)
+  PASS ean8-rot90.jpg: terbaca 12345670 (570 ms)
+  PASS ean8.jpg: terbaca 12345670 (555 ms)
+  PASS itf-rot90.jpg: terbaca 12345678 (555 ms)
+  PASS itf.jpg: terbaca 12345678 (561 ms)
+  PASS nocode.jpg: gambar tanpa kode → pesan "tidak dikenali" (520 ms)
+  PASS pdf417-rot90.jpg: terbaca DOTS-PDF-0101 (560 ms)
+  PASS pdf417.jpg: terbaca DOTS-PDF-0101 (548 ms)
   PASS qr-teks-bebas.jpg: isi bukan ID dokumen → isi tetap ditampilkan + pesan belum terdaftar, tidak dianggap ID valid (547 ms)
-  PASS qr-terdaftar.jpg: ID dokumen yang sudah ada → dicocokkan ke database, tampil "sudah terdaftar" + Lihat Dokumen (538 ms)
+  PASS qr-terdaftar.jpg: ID dokumen yang sudah ada → dicocokkan ke database, tampil "sudah terdaftar" + Lihat Dokumen (562 ms)
   PASS tombol Lihat Dokumen membuka detail dokumen yang cocok
-  PASS qr-url.jpg: terbaca DOTS-STK-0777 (564 ms)
-  PASS two-qr-rotated.jpg: 2 QR miring dalam satu foto → keduanya terdeteksi, pengguna memilih (193 ms)
+  PASS qr-url.jpg: terbaca DOTS-STK-0777 (545 ms)
+  PASS two-qr-rotated.jpg: 2 QR miring dalam satu foto → keduanya terdeteksi, pengguna memilih (233 ms)
   PASS kode terpilih (DOTS-STK-0502) otomatis mengisi form registrasi
-  PASS upca-rot90.jpg: terbaca 012345678905 (562 ms)
-  PASS upca.jpg: terbaca 012345678905 (548 ms)
-  PASS upce-rot90.jpg: terbaca 01234565 (532 ms)
-  PASS upce.jpg: terbaca 01234565 (548 ms)
+  PASS upca-rot90.jpg: terbaca 012345678905 (548 ms)
+  PASS upca.jpg: terbaca 012345678905 (565 ms)
+  PASS upce-rot90.jpg: terbaca 01234565 (560 ms)
+  PASS upce.jpg: terbaca 01234565 (550 ms)
 
 # Kamera langsung (kamera palsu Chromium)
-  PASS kamera: two-qr-rotated.jpg terbaca langsung dari video (764 ms)
+  PASS kamera: two-qr-rotated.jpg terbaca langsung dari video (754 ms)
   PASS kamera: stream dimatikan setelah kode terbaca (two-qr-rotated.jpg)
-  PASS kamera: code128-rot90.jpg terbaca langsung dari video (1200 ms)
+  PASS kamera: code128-rot90.jpg terbaca langsung dari video (1218 ms)
   PASS kamera: stream dimatikan setelah kode terbaca (code128-rot90.jpg)
-  PASS kamera: code93.jpg terbaca langsung dari video (1133 ms)
+  PASS kamera: code93.jpg terbaca langsung dari video (1130 ms)
   PASS kamera: stream dimatikan setelah kode terbaca (code93.jpg)
-  PASS kamera: upce-rot90.jpg terbaca langsung dari video (1187 ms)
+  PASS kamera: upce-rot90.jpg terbaca langsung dari video (1199 ms)
   PASS kamera: stream dimatikan setelah kode terbaca (upce-rot90.jpg)
-  PASS kamera: ean13.jpg terbaca langsung dari video (1206 ms)
+  PASS kamera: ean13.jpg terbaca langsung dari video (1241 ms)
   PASS kamera: stream dimatikan setelah kode terbaca (ean13.jpg)
   PASS kamera: menutup modal menghentikan kamera
   PASS kamera: tombol Hentikan/Aktifkan Kamera bekerja 3× berturut-turut, stream benar-benar mati saat dihentikan
   PASS kamera: modal pemindai muat di layar ponsel 390px tanpa scroll horizontal
-  INFO wajah: 6 peringatan kuning bawaan MediaPipe/Chromium (WebGL), bukan error: gl_context.cc:1136] OpenGL error checking is disabled | inference_feedback_manager.cc:121] Feedback manager requires a model w | [.WebGL-0x15b40372ea00]GL Driver Message (OpenGL, Performance, GL_CLOS
+  INFO wajah: 6 peringatan kuning bawaan MediaPipe/Chromium (WebGL), bukan error: gl_context.cc:1136] OpenGL error checking is disabled | inference_feedback_manager.cc:121] Feedback manager requires a model w | [.WebGL-0x120403751e00]GL Driver Message (OpenGL, Performance, GL_CLOS
   PASS wajah: detektor MediaPipe berjalan (status "Wajah belum terdeteksi"), 0 console error (log TFLite tercatat sbg info: 1)
   PASS wajah: Batal menghentikan kamera
   PASS wajah: scan wajah dapat dibuka ulang (pemakaian berulang)
@@ -217,6 +217,13 @@
   PASS sentuh: ketuk kedua → detail aktivitas
   PASS sentuh: ketuk di luar grafik → tooltip tertutup
 
+# Master Data – ID otomatis
+  PASS /master/jenis: field ID terisi otomatis (JD-006), read-only, tidak bisa diketik, tanpa teks keterangan
+  PASS /master/jenis: data baru tersimpan di database dengan ID JD-006
+  PASS /master/kurir: field ID terisi otomatis (KR-003), read-only, tidak bisa diketik, tanpa teks keterangan
+  PASS /master/kurir: data baru tersimpan di database dengan ID KR-003
+  PASS 3 penyimpanan bersamaan → 3 ID berbeda (JD-007, JD-008, JD-009), ID dari klien diabaikan
+
 # Konsol bersih di semua halaman (3 peran)
   PASS rina.marlina: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
   PASS eko.prabowo: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
@@ -225,4 +232,4 @@
 
 # Konsol selama semua uji: 0 error/warning
 
-HASIL: 209/209 PASS
+HASIL: 214/214 PASS

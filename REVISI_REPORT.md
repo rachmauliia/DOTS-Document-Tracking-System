@@ -11,9 +11,9 @@ dijangkau dari lingkungan uji; proyek Supabase DOTS tidak ada di akun yang terhu
 | Pemeriksaan | Hasil |
 |---|---|
 | `npm run lint` | 0 error, 0 warning (`lint-output.txt`) |
-| `npm run build` | sukses (juga dari salinan bersih hasil ekstrak ZIP, lihat bagian E) |
+| `npm ci` / `npm run build` (salinan bersih ZIP) | 0 vulnerabilities / sukses (`build-output-zip-bersih.txt`) |
 | Unit test verifikasi | 13/13 PASS (`unit-test-output.txt`) |
-| E2E Playwright (build produksi) | **lihat bagian E — hasil dari salinan bersih ZIP**, 0 error/warning konsol tak terduga (`e2e-output.txt`) |
+| E2E Playwright (build produksi dari salinan bersih ZIP: `npm ci` → lint → build → seed → start) | **214/214 PASS**, 0 error/warning konsol tak terduga, 0 error/warning konsol tak terduga (`e2e-output.txt`) |
 | Konsol saat scan wajah | 0 error. Masih ada 3 jenis **peringatan kuning** bawaan MediaPipe/Chromium WebGL (dicatat, tidak disembunyikan; lihat C.4) |
 
 ## B. Kritik sebelum dipakai
@@ -122,7 +122,7 @@ Kamera langsung (kamera palsu Chromium): 2 QR, Code 128 diputar, Code 93, UPC-E 
 
 | Komponen | Status |
 |---|---|
-| Master Data ID otomatis, tidak dapat diketik | ✅ diuji (server-side, tanpa duplikasi) |
+| Master Data ID otomatis, tidak dapat diketik | ✅ diuji (read-only, tersimpan di DB, 3 simpan bersamaan → 3 ID berbeda) |
 | Nomor telepon lama | ✅ tidak ada di kode, tidak ditampilkan · ⏳ data DB: jalankan skrip SQL |
 | Tooltip grafik responsif (hover, tap, keyboard) | ✅ diuji 3 ukuran + sentuh |
 | Face recognition tanpa runtime error | ✅ 0 error (peringatan kuning bawaan library tetap ada) |
