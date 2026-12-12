@@ -33,7 +33,7 @@ export const POST = (req: Request) => handle(async () => {
     return err('Username atau password salah.', 401);
   }
   if (u.status !== tipe) return err(u.status === 'TKO'
-    ? 'Akun ini terdaftar sebagai TKO. Pilih tipe akun TKO, lalu masuk melalui salah satu metode login.'
+    ? 'Akun ini terdaftar sebagai TKO. Pilih tipe akun TKO, lalu masuk dengan username & password atau salah satu metode login.'
     : 'Akun ini terdaftar sebagai TKNO. Pilih tipe akun TKNO, lalu masuk dengan username & password dari IT Support.');
   reset(lockKey);
 

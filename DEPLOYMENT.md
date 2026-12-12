@@ -4,6 +4,25 @@ Versi ini **tidak memakai Telegram** atau layanan pesan eksternal apa pun. Login
 → nomor verifikasi internal (pop-up bar, berganti tiap 60 detik) → sesi cookie HttpOnly.
 Panduan lama (Telegram + Supabase Auth) diganti karena arsitektur itu tidak pernah tersambung ke kode login yang berjalan.
 
+## 0. Wajib untuk revisi 4: migrasi departemen & role (jalankan sebelum deploy kode baru)
+`db/schema.sql` idempoten dan **tidak menghapus tabel/data**. Revisi 4 menambahkan:
+- tabel `departemen` + 35 baris (`DEP-01`…`DEP-35`), RLS aktif;
+- kolom `users.dept_id` dan `employees.dept_id` (FK ke `departemen`), diisi otomatis untuk data lama yang nama
+  departemennya cocok (yang tidak cocok dibiarkan `NULL`);
+- trigger `users_admin_hanya_adm`: role `admin` hanya boleh untuk `dept_id = 'DEP-05'` (ADM).
+
+```bash
+DATABASE_URL="<connection string Supabase>" npm run db:migrate   # BUKAN db:seed
+```
+Setelah migrasi, periksa admin lama yang belum sesuai aturan (trigger tidak mengubah data lama secara otomatis):
+```sql
+SELECT id, username, dept, dept_id FROM users WHERE role = 'admin' AND dept_id IS DISTINCT FROM 'DEP-05';
+SELECT id, username, dept FROM users WHERE dept_id IS NULL;   -- departemen lama yang tidak cocok dengan 35 nama
+```
+Putuskan sendiri untuk tiap baris (pindahkan ke ADM: `UPDATE users SET dept_id='DEP-05', dept='Dept. Administrasi
+Korporat (ADM)' WHERE id=...;` atau turunkan perannya). ⚠️ **Jangan jalankan `npm run db:seed` ke production**: seed
+melakukan TRUNCATE dan mengisi data dummy.
+
 ## 1. Environment variables (Vercel → Settings → Environment Variables → Production)
 
 | Variabel | Wajib | Keterangan |
@@ -62,8 +81,8 @@ npm run db:setup          # migrasi + seed ke DATABASE_URL lokal
 npm run lint              # ESLint (0 error, 0 warning)
 npm run build && SHOW_DEMO_LOGIN=true npm start
 npm run test:verification # 13 tes unit nomor verifikasi
-BASE_URL=http://localhost:3000 npm run test:browser   # 148 uji E2E Playwright (butuh Chromium + ffmpeg untuk uji kamera)
+BASE_URL=http://localhost:3000 npm run test:browser   # 248 uji E2E Playwright (butuh Chromium + ffmpeg untuk uji kamera)
 ```
-Suite E2E (`tests/e2e/`): `login`, `notif`, `handover`, `scanner`, `camera`, `charts`, `crawl`. Bisa dijalankan sebagian:
+Suite E2E (`tests/e2e/`): `login`, `notif`, `handover`, `scanner`, `camera`, `charts`, `master`, `ui4`, `crawl`. Bisa dijalankan sebagian:
 `node tests/e2e/run-all.cjs scanner charts`. Uji memakai data seed (jalankan `npm run db:seed` dulu) dan mengubah status
 "dibaca" notifikasi. Screenshot disimpan di `test-screenshots/e2e/` (ubah dengan `SHOTS=`).

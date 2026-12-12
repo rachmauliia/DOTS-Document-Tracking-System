@@ -134,7 +134,7 @@ export function ReviewModal({ o }: { o: ReviewOpts }) {
   return (
     <div className="ov"><div className="mod"><h2>{o.title}</h2><p className="hint">{o.desc}</p>
       <dl className="kv">{o.rows.map((r, i) => <Fragment key={i}><dt>{r[0]}</dt><dd>{r[1]}</dd></Fragment>)}</dl>
-      <div className="acts"><button className="btn o" onClick={o.backFn || closeModal}>Periksa kembali</button><button className="btn" onClick={o.okFn}>{o.okLabel || 'Konfirmasi & simpan'}</button></div></div></div>
+      <div className="acts"><button className="btn o btn-back" onClick={o.backFn || closeModal}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>Periksa kembali</button><button className="btn" onClick={o.okFn}>{o.okLabel || 'Konfirmasi & simpan'}</button></div></div></div>
   );
 }
 

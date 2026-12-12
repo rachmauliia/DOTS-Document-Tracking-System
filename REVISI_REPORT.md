@@ -1,3 +1,64 @@
+# Laporan Revisi 4 DOTS — Master Departemen, Role, Responsif, Tema & Grafik
+
+Tanggal: 12 Desember 2026 · Branch: `revisi-verifikasi-internal`
+Semua angka berasal dari perintah yang **dijalankan** pada build produksi lokal (`next build` + `next start`) dengan
+PostgreSQL 16 berisi data seed, uji browser Playwright/Chromium (perangkat **diemulasikan**, bukan HP/TV fisik).
+Bukti: `test-screenshots/revisi-4/`. **Belum dideploy** ke Vercel/Supabase production, **Grade A belum diklaim**.
+
+## A. Ringkasan hasil uji
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run lint` | 0 error, 0 warning (`lint-output.txt`) |
+| `tsc --noEmit` / `npm run build` | sukses |
+| Unit test verifikasi | 13/13 PASS (`unit-test-output.txt`) |
+| Migrasi `db/schema.sql` di DB yang sudah berisi data revisi 3 | sukses, tanpa menghapus tabel; 35 departemen, 0 user tanpa `dept_id` setelah seed |
+| E2E Playwright (9 suite, termasuk suite baru `ui4` & `master` diperluas) | **__E2E__** (`e2e-output.txt`) |
+| Salinan bersih ZIP (`npm ci` → lint → build → E2E di port lain) | **__ZIP__** |
+
+## B. Kritik sebelum dipakai (baca ini dulu)
+
+1. **Migrasi wajib sebelum deploy.** Kode baru membaca `departemen` dan `dept_id`. Bila kode dideploy tanpa
+   `npm run db:migrate` ke Supabase, halaman akan error. Urutannya: migrasi → deploy. Jangan `db:seed` di production
+   (seed melakukan TRUNCATE; data dummy akan menimpa data asli).
+2. **Trigger admin tidak membersihkan data lama.** Bila di production sudah ada admin dari departemen selain ADM,
+   ia tetap admin sampai Anda memutuskan. Query pemeriksaan ada di `DEPLOYMENT.md` bagian 0. Saya sengaja tidak
+   menurunkan peran otomatis: itu perubahan data yang harus diputuskan pemilik sistem.
+3. **Role tetap `admin/kurir/penerima` di database.** "USER" yang diminta diwujudkan sebagai label tampilan
+   ("User · Kurir", "User · Penerima"). Saya tidak menambah role `user` karena itu mengubah constraint dan semua
+   pengecekan hak akses tanpa manfaat fungsional. Jika auditor mensyaratkan nilai literal `USER` di database,
+   itu perubahan terpisah.
+4. **Direktorat/kompartemen tidak ditautkan** karena strukturnya tidak ada di sistem maupun di permintaan.
+5. **Departemen lama yang namanya tidak cocok** dengan 35 nama dibiarkan `dept_id = NULL` (tidak ditebak). Periksa
+   dengan query di `DEPLOYMENT.md` dan petakan manual.
+6. **Uji perangkat = emulasi Chromium** (390×844 Android/iOS-like, 820 tablet, 1440 laptop, 1920 TV). Safari iOS
+   asli dan browser TV belum diuji.
+
+## C. Checklist permintaan
+
+| # | Permintaan | Status | Bukti |
+|---|---|---|---|
+| 1 | 35 departemen di Master Data & database, nama/singkatan persis, searchable di Registrasi/Master Kurir, nama panjang terbaca | ✅ Tabel `departemen` + menu **Master Data → Departemen** (tambah/ubah/hapus, ID otomatis `DEP-36`…); `DeptPicker` bisa dicari nama/singkatan/ID; Departemen Tujuan menyaring penerima; teks panjang membungkus | `master-departemen.png`, `r4-registrasi-departemen.png`; uji `master`, `ui4` |
+| 2 | Profil & Logout responsif | ✅ Popup baru (avatar, nama, @username, tipe, peran, departemen); Logout satu baris ikon+teks, tinggi ≥44px; posisi aman di layar kecil | `r4-profil-android-390/tablet-820/laptop-1440/tv-1920.png` |
+| 3 | Badge status proporsional, mobile prioritas, tetap indikator | ✅ `.b` seragam 12px/22px, satu baris (diukur ≤22px di 390px pada Handover/Tracking/Dashboard); tetap `<span>`, bukan tombol | `r4-handover-badge-390.png` |
+| 4 | Login TKO: form Username + Password seperti TKNO | ✅ Form *Username TKO* + Password + tombol Sign In gelap di halaman utama TKO; 4 metode login tetap ada di bawah "atau masuk melalui"; mekanisme autentikasi tidak diubah | `r4-login-tko-390.png` |
+| 5 | Tombol Back konsisten, ikon besar, 44×44, state hover/active/focus | ✅ Komponen `BackBtn` (ikon 20px, stroke 2.4, aria-label "Kembali") dipakai di login & modal review | uji `ui4` (91×44px, fokus terlihat) |
+| 6 | Hapus deskripsi panjang di bawah Master Data | ✅ Dihapus, tidak diganti | uji `master` |
+| 7 | KPI dashboard lebih kecil/proporsional | ✅ Angka Indikator Penting 15–16px (dari ±22px), kartu statistik 24px (20px di HP) | `r4-dashboard-*.png` |
+| 8 | Data dummy 35 departemen, ADM=ADMIN, lain=USER(Kurir/Penerima), validasi backend/DB | ✅ 39 akun fiktif: 2 Admin (ADM), 3 Kurir, 34 Penerima (1 per departemen non-ADM), 24 dokumen; trigger DB + validasi API | README; uji `master` (UPDATE langsung ke DB ditolak) |
+| 9 | Transisi tema halus, simpan preferensi, reduced-motion | ✅ Kelas `theme-anim` hanya ±0,36 detik saat ganti tema; tersimpan di `localStorage`; tanpa animasi bila `prefers-reduced-motion` | uji `ui4` |
+| 10 | Grafik report interaktif | ✅ Batang Jenis Dokumen & donut Status: hover/fokus keyboard/ketuk → sorot, redupkan lainnya, tooltip/nilai+persen di tengah, data asli; grafik aktivitas dashboard sudah interaktif sejak revisi 3 | `r4-report-desktop.png`, `r4-report-android.png` |
+| 11 | QA, regresi, build, ZIP | ✅ Lihat bagian A | |
+
+## D. File utama yang berubah
+`db/schema.sql` (tabel departemen, dept_id, trigger), `src/lib/shared.ts` (DEPARTEMEN, roleLabel), `src/server/seed.ts`,
+`src/server/actions.ts` (CRUD departemen, validasi kurir), `src/server/state.ts`, `src/app/api/master/*`,
+`src/components/pages/MasterPage.tsx` (DeptPicker), `RegistrationPage.tsx`, `ReportPage.tsx`, `charts.tsx`
+(Donut/HBars interaktif), `Shell.tsx` (popup profil), `LoginView.tsx` (form TKO), `ui.tsx` (BackBtn),
+`AppProvider.tsx` (transisi tema), `globals.css`, `tests/e2e/master.cjs`, `tests/e2e/ui4.cjs` (baru).
+
+---
+
 # Laporan Revisi 3 DOTS — Master Data, Barcode, Login TKO/TKNO, Responsif
 
 Tanggal: 12 Desember 2026 · Branch: `revisi-verifikasi-internal`

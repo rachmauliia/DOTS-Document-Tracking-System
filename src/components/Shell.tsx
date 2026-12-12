@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ic } from '../lib/icons';
 import { useDots } from './ctx';
-import { MENU, PAGES, RL, rel } from '../lib/shared';
+import { MENU, PAGES, rel, roleLabel } from '../lib/shared';
 import type { Notif } from '../lib/types';
 
-const GROUPS: [string, string[]][] = [['Generals', ['dashboard']], ['Workspace', ['registration', 'tracking', 'handover', 'history', 'report']], ['Master Data', ['mjenis', 'mkurir']]];
+const GROUPS: [string, string[]][] = [['Generals', ['dashboard']], ['Workspace', ['registration', 'tracking', 'handover', 'history', 'report']], ['Master Data', ['mjenis', 'mkurir', 'mdept']]];
 
 export default function Shell({ children }: { children: ReactNode }) {
   const { me, st, dark, toggleTheme, askReview, api, refresh, setRecent, toast, closeModal, openDetail } = useDots();
@@ -101,11 +101,13 @@ export default function Shell({ children }: { children: ReactNode }) {
             <button className="ib" data-tip={dark ? 'Mode Terang' : 'Mode Gelap'} aria-label="Ganti Tema" onClick={toggleTheme}>{ic(dark ? 'sun' : 'moon')}</button>
             <div className={`pw ${open ? 'open' : ''}`}>
               <button className="pf" aria-haspopup="true" aria-label="Profil" onClick={e => { e.stopPropagation(); setOpen(o => !o); }}>
-                <span className="pa">{me.nama[0]}</span><span className="pt"><b>{me.nama}</b><small>{RL[me.role]}</small></span></button>
-              <div className="pop"><span className={`b ${me.status === 'TKO' ? 'prog' : 'gray'}`}>{me.status}</span>
-                <small>{me.status === 'TKO' ? 'Tenaga Kerja Organik' : 'Tenaga Kerja Non-Organik'}</small>
-                <b>{me.nama}</b><small>{RL[me.role]} · {me.dept}</small>
-                <button className="btn o sm" onClick={logout}>{ic('out')}Logout</button></div>
+                <span className="pa">{me.nama[0]}</span><span className="pt"><b>{me.nama}</b><small>{roleLabel(me.role)}</small></span></button>
+              <div className="pop" role="menu">
+                <div className="pop-h"><span className="pop-av" aria-hidden="true">{me.nama[0]}</span>
+                  <span className="pop-id"><b>{me.nama}</b><small>@{me.user}</small></span></div>
+                <div className="pop-tags"><span className={`b ${me.status === 'TKO' ? 'prog' : 'gray'}`}>{me.status}</span><span className="b gray">{roleLabel(me.role)}</span></div>
+                <dl className="pop-kv"><dt>Tipe</dt><dd>{me.status === 'TKO' ? 'Tenaga Kerja Organik' : 'Tenaga Kerja Non-Organik'}</dd><dt>Departemen</dt><dd>{me.dept}</dd></dl>
+                <button type="button" className="pop-out" role="menuitem" onClick={logout}>{ic('out')}<span>Logout</span></button></div>
             </div>
           </div>
         </header>

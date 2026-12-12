@@ -2,6 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { DEMO_PASSWORD, LOGIN_PROVIDERS } from '../lib/shared';
 import VerificationBar from './VerificationBar';
+import { BackBtn } from './ui';
 
 type Provider = (typeof LOGIN_PROVIDERS)[number];
 
@@ -55,7 +56,7 @@ export default function LoginView({ demo, showDemo }: { demo: { user: string; st
     if (!u.trim()) return setErr('Username wajib diisi.');
     if (!pw) return setErr('Password wajib diisi.');
     setBusy(true);
-    const { r, j } = await post('/api/auth/login', { metode: prov || undefined, user: u, pass: pw }).finally(() => setBusy(false));
+    const { r, j } = await post('/api/auth/login', { metode: prov || undefined, tipe, user: u, pass: pw }).finally(() => setBusy(false));
     if (!r.ok) { setErr(j.error || 'Gagal masuk.'); if (r.status === 429) setPass(''); return; }
     setErr(''); setPass(''); setShow(false); setAkun(j.akun || u.trim()); setNote(''); setBarKey(k => k + 1); setStep(2); focus();
   };
@@ -100,15 +101,15 @@ export default function LoginView({ demo, showDemo }: { demo: { user: string; st
   };
 
   const pick = (p: Provider | null) => { setProv(p); setErr(''); setUser(''); setPass(''); setShow(false); if (p) setTimeout(() => userRef.current?.focus(), 30); };
-  const demoUsers = demo.filter(c => c.status === tipe);
+  const demoAll = demo.filter(c => c.status === tipe), demoUsers = demoAll.slice(0, 8); // admin & kurir tampil lebih dulu
   const pickTipe = (t: 'TKO' | 'TKNO') => { setTipe(t); setProv(null); setErr(''); setUser(''); setPass(''); setShow(false); };
   const errBox = err ? <div className="au-err" role="alert">{err}</div> : null;
   const terms = <p className="au-terms">By continuing, you agree to our Terms of Service and Privacy Policy</p>;
 
-  const credForm = (tkno = false) => (
+  const credForm = (t: 'TKO' | 'TKNO' | null = null) => { const tkno = !!t; return (
     <>
       <label className="au-f">
-        <span>{tkno ? 'Username TKNO' : 'Username'}</span>
+        <span>{t ? 'Username ' + t : 'Username'}</span>
         <input ref={userRef} value={user} placeholder={tkno ? 'Masukkan username Anda' : 'Username'} autoComplete="username" autoCapitalize="none" spellCheck={false} onChange={e => setUser(e.target.value)} />
       </label>
       <label className="au-f">
@@ -121,9 +122,9 @@ export default function LoginView({ demo, showDemo }: { demo: { user: string; st
       {errBox}
       <button className={`au-btn${tkno ? ' dk' : ''}`} type="submit" disabled={busy} aria-busy={busy}>{busy ? <><span className="au-spin" aria-hidden="true" />Memproses…</> : tkno ? 'Sign In' : 'Sign in'}</button>
     </>
-  );
+  ); };
   const demoBox = showDemo && demoUsers.length ? <div className="au-demo">Simulasi · password <b>{DEMO_PASSWORD}</b> · {demoUsers.map((c, i) => <React.Fragment key={c.user}>{i > 0 && ', '}
-    <button type="button" className="lnk" onClick={() => { setUser(c.user); setPass(DEMO_PASSWORD); setErr(''); }}>{c.user}</button></React.Fragment>)}</div> : null;
+    <button type="button" className="lnk" onClick={() => { setUser(c.user); setPass(DEMO_PASSWORD); setErr(''); }}>{c.user}</button></React.Fragment>)}{demoAll.length > demoUsers.length ? <> · +{demoAll.length - demoUsers.length} akun lain (lihat README)</> : null}</div> : null;
 
   return (
     <div className="au">
@@ -143,16 +144,18 @@ export default function LoginView({ demo, showDemo }: { demo: { user: string; st
             {(['TKO', 'TKNO'] as const).map(t => <button key={t} type="button" role="radio" aria-checked={tipe === t} className={tipe === t ? 'on' : ''} onClick={() => pickTipe(t)}>{t}</button>)}
           </div>
           {tipe === 'TKO' ? <>
+            <div className="au-tk"><b>Tenaga Kerja Organik</b><span>Gunakan username &amp; password akun KUJANG ID Anda.</span></div>
+            {credForm('TKO')}
+            <div className="au-or"><span>atau masuk melalui</span></div>
             <div className="au-sso">
               {LOGIN_PROVIDERS.map(p => (
                 <button key={p} type="button" className="au-sbtn" onClick={() => pick(p)}>
                   <span className={`au-mk ${PROV[p].tone}`} aria-hidden="true">{PROV[p].mark}</span>Sign in with {PROV[p].label}
                 </button>))}
             </div>
-            <p className="au-hint">Karyawan organik (TKO): login lewat salah satu metode di atas.</p>
           </> : <>
             <div className="au-tk"><b>Tenaga Kerja Non-Organik</b><span>Gunakan username &amp; password dari IT Support.</span></div>
-            {credForm(true)}
+            {credForm('TKNO')}
           </>}
           <p className="au-help">Lupa password? <b>Hubungi IT Support ext. 1234</b></p>
           {terms}
@@ -164,13 +167,13 @@ export default function LoginView({ demo, showDemo }: { demo: { user: string; st
           <p className="au-sub">Please enter your credentials below</p>
           <p className="au-info"><Info /><span>{PROV[prov].info}</span></p>
           {credForm()}
-          <button type="button" className="au-backlink" onClick={() => pick(null)}>← Back</button>
+          <BackBtn className="au-backlink" onClick={() => pick(null)} />
           {terms}
           {demoBox}
         </form>}
 
         {step === 2 && <div>
-          <button className="au-backlink au-backtop" type="button" onClick={back}>← Back</button>
+          <BackBtn className="au-backlink au-backtop" onClick={back} />
           <h2>Verifikasi</h2>
           <p className="au-sub">Ketik nomor 6 digit pada pop-up di atas{akun ? <> untuk akun <b>{akun}</b></> : null}.</p>
           <div className="otp au-otp">{[0, 1, 2, 3, 4, 5].map(i => <input key={i} className="ob" ref={el => { otp.current[i] = el; }} maxLength={1} inputMode="numeric" pattern="[0-9]*"

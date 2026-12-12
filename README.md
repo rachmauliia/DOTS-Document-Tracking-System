@@ -11,34 +11,87 @@ Versi Next.js (App Router) dari prototipe **DOTS v34**. Tampilan, alur, dan teks
 
 ---
 
-## Catatan akun dummy (Admin, Kurir, Penerima)
+## Catatan akun dummy (Admin, User · Kurir, User · Penerima)
 
-Semua akun: **password `demo123`**; nomor verifikasi tampil di pop-up bar halaman login. ⚠️ **Ganti password semua akun sebelum dipakai publik** (`npm run user:password`). Akun TKO masuk lewat tombol *Sign in with …* (ESS/MSS/SAP, PISMART/Identik, DOF, DEMPLON); akun TKNO lewat form Username & Password di halaman awal. Tombol penyedia memverifikasi ke database DOTS (bukan SSO ke sistem tersebut).
+Semua akun: **password `demo123`**; nomor verifikasi tampil di pop-up bar halaman login. ⚠️ **Ganti password semua
+akun sebelum dipakai publik** (`npm run user:password`). Semua nama, username dan nomor HP di bawah **fiktif**
+(nomor HP disamarkan, bukan nomor pribadi siapa pun).
 
-| Peran | Nama | Username | Tipe | Departemen | No. ID Kurir |
-|---|---|---|---|---|---|
-| **Admin** | Rina Marlina | `rina.marlina` | TKO | Administrasi Korporat | – |
-| **Kurir** | Budi Santoso | `budi.santoso` | TKNO | Logistik | KR-001 |
-| **Kurir** | Eko Prabowo | `eko.prabowo` | TKO | Logistik | KR-002 |
-| **Penerima** | Dewi Lestari | `dewi.lestari` | TKO | Keuangan | – |
-| **Penerima** | Agus Prasetyo | `agus.prasetyo` | TKO | SDM | – |
-| **Penerima** | Maya Putri | `maya.putri` | TKNO | Hukum | – |
-| **Penerima** | Hendra Wijaya | `hendra.wijaya` | TKO | Operasional | – |
-| **Penerima** | Siti Aminah | `siti.aminah` | TKO | Teknik | – |
-| **Penerima** | Rudi Hartono | `rudi.hartono` | TKO | Keuangan | – |
+**Login:** pilih tipe akun. **TKO** → form *Username TKO* + Password (atau salah satu tombol *Sign in with …*
+ESS/MSS/SAP, PISMART/Identik, DOF, DEMPLON — tombol tersebut memverifikasi ke database DOTS, bukan SSO ke sistem
+itu). **TKNO** → form *Username TKNO* + Password. Akun TKO tidak bisa masuk lewat tab TKNO dan sebaliknya.
 
-Catatan: di prototipe hanya 3 penerima yang punya akun; di sini ke-6 karyawan penerima diberi akun agar semua
-dokumen dummy bisa dilihat pemiliknya. Kurir baru yang ditambah lewat **Master Kurir** otomatis dibuatkan akun
-`kurir.<nomor-id>` (mis. `kurir.kr-003`, tipe TKO) dengan **password awal acak** yang ditampilkan sekali ke Admin.
+### Aturan peran (divalidasi di server & database)
+- **ADMIN** hanya untuk pengguna **Dept. Administrasi Korporat (ADM, `DEP-05`)**. Aturan ini dijaga oleh *trigger*
+  database `users_admin_hanya_adm` (lihat `db/schema.sql`): `INSERT`/`UPDATE` yang memberi role `admin` kepada
+  pengguna di luar `DEP-05` **ditolak oleh PostgreSQL**, apa pun yang dikirim frontend. Tidak ada endpoint API yang
+  bisa mengubah role pengguna; penetapan Admin baru hanya lewat SQL oleh pengelola database.
+- Departemen lain = **USER** dengan fungsi **Kurir** atau **Penerima** sesuai penugasan. Di database tetap disimpan
+  sebagai `kurir`/`penerima` (tidak ada perubahan constraint), ditampilkan sebagai "User · Kurir" / "User · Penerima".
+- Kurir tidak boleh dari departemen ADM (ditolak API `POST/PATCH /api/master/kurir`).
 
-Data dummy lain (dibuat oleh `npm run db:seed`): 14 dokumen (`DOTS-0101`…`DOTS-0114`) di semua tahap
-(terdaftar, dalam perjalanan, gagal diterima, diserahkan, selesai), 5 jenis dokumen, 2 kurir, 6 karyawan,
-riwayat, dan notifikasi per pengguna. Waktu dihitung relatif terhadap saat seed dijalankan.
+### 35 departemen
+Tabel `departemen` (ID `DEP-01`…`DEP-35`, singkatan, nama) dikelola di menu **Master Data → Departemen** dan dipakai
+di Registrasi (*Departemen Tujuan*, bisa dicari, sekaligus menyaring daftar penerima), Master Kurir, dan profil
+pengguna. Kolom `users.dept_id` / `employees.dept_id` merujuk ke tabel ini (FK, `ON DELETE RESTRICT`); departemen yang
+masih dipakai atau ADM tidak bisa dihapus. Struktur direktorat/kompartemen **belum ada** di sistem, jadi belum ditautkan.
+
+### Akun demo (`npm run db:seed`)
+| No | Peran | Nama | Username | Tipe | Departemen | No. ID Kurir |
+|---|---|---|---|---|---|---|
+| 1 | Admin | Rina Marlina | `rina.marlina` | TKO | Dept. Administrasi Korporat (ADM) | – |
+| 2 | Admin | Yusuf Hidayat | `yusuf.hidayat` | TKNO | Dept. Administrasi Korporat (ADM) | – |
+| 3 | User · Kurir | Budi Santoso | `budi.santoso` | TKNO | Dept. Pelayanan Umum | KR-001 |
+| 4 | User · Kurir | Eko Prabowo | `eko.prabowo` | TKO | Dept. Pelayanan Umum | KR-002 |
+| 5 | User · Kurir | Fajar Nugroho | `fajar.nugroho` | TKNO | Dept. Jasa Pelayanan Pabrik (JPP) | KR-003 |
+| 6 | User · Penerima | Andi Saputra | `andi.saputra` | TKO | Dept. Perencanaan & Monitoring (DPM) | – |
+| 7 | User · Penerima | Rudi Hartono | `rudi.hartono` | TKO | Dept. Pengawasan Intern (DPI) | – |
+| 8 | User · Penerima | Lestari Wulandari | `lestari.wulandari` | TKO | Dept. Komunikasi Korporat (KOM) | – |
+| 9 | User · Penerima | Bayu Firmansyah | `bayu.firmansyah` | TKO | Dept. Tanggung Jawab Sosial & Lingkungan (TJS) | – |
+| 10 | User · Penerima | Nur Aisyah | `nur.aisyah` | TKO | Dept. Riset | – |
+| 11 | User · Penerima | Dimas Pratama | `dimas.pratama` | TKO | Dept. Sistem Manajemen Terpadu & Inovasi | – |
+| 12 | User · Penerima | Ratna Sari | `ratna.sari` | TKO | Dept. Pengelolaan Transformasi Bisnis | – |
+| 13 | User · Penerima | Ilham Maulana | `ilham.maulana` | TKNO | Dept. Pengelolaan Pelanggan | – |
+| 14 | User · Penerima | Hendra Wijaya | `hendra.wijaya` | TKO | Dept. Operasi Pabrik I-A (KIA) | – |
+| 15 | User · Penerima | Taufik Hidayat | `taufik.hidayat` | TKO | Dept. Operasi Pabrik I-B (KIB) | – |
+| 16 | User · Penerima | Wahyu Setiawan | `wahyu.setiawan` | TKNO | Dept. Operasi Pabrik NPK & Pengantongan (NPK) | – |
+| 17 | User · Penerima | Fitri Handayani | `fitri.handayani` | TKO | Dept. Proses & Pengelolaan Energi (DPP) | – |
+| 18 | User · Penerima | Siti Aminah | `siti.aminah` | TKO | Dept. Keselamatan, Kesehatan Kerja & Lingkungan Hidup (KLH) | – |
+| 19 | User · Penerima | Arief Rahman | `arief.rahman` | TKO | Dept. Inspeksi Teknik & Keandalan (INS) | – |
+| 20 | User · Penerima | Galih Permana | `galih.permana` | TKO | Dept. Teknologi Informasi PKC (LTI) | – |
+| 21 | User · Penerima | Yogi Kurniawan | `yogi.kurniawan` | TKO | Dept. Perencanaan & Pengendalian Pemeliharaan (REN) | – |
+| 22 | User · Penerima | Asep Sunarya | `asep.sunarya` | TKNO | Dept. Pemeliharaan Mekanik & Sipil Pabrik (DOP) | – |
+| 23 | User · Penerima | Dedi Supriadi | `dedi.supriadi` | TKO | Dept. Pemeliharaan Listrik, Instrumen & Alat Berat (PLI) | – |
+| 24 | User · Penerima | Rizki Ramadhan | `rizki.ramadhan` | TKNO | Dept. Jasa Pelayanan Pabrik (JPP) | – |
+| 25 | User · Penerima | Melati Kusuma | `melati.kusuma` | TKO | Dept. Pengembangan | – |
+| 26 | User · Penerima | Gilang Saputra | `gilang.saputra` | TKO | Dept. Portofolio Bisnis | – |
+| 27 | User · Penerima | Hana Pertiwi | `hana.pertiwi` | TKO | Dept. Rancang Bangun | – |
+| 28 | User · Penerima | Agus Prasetyo | `agus.prasetyo` | TKO | Dept. Manajemen & Pengembangan SDM | – |
+| 29 | User · Penerima | Indah Permatasari | `indah.permatasari` | TKO | Dept. Operasional SDM | – |
+| 30 | User · Penerima | Sri Rahayu | `sri.rahayu` | TKO | Dept. Anggaran (ANG) | – |
+| 31 | User · Penerima | Dewi Lestari | `dewi.lestari` | TKO | Dept. Keuangan (KEU) | – |
+| 32 | User · Penerima | Rahmat Hidayat | `rahmat.hidayat` | TKO | Dept. Akuntansi (AKT) | – |
+| 33 | User · Penerima | Putri Anggraini | `putri.anggraini` | TKO | Dept. Administrasi Pemasaran & Penjualan (MRP) | – |
+| 34 | User · Penerima | Yanti Susanti | `yanti.susanti` | TKNO | Dept. Pelayanan Umum | – |
+| 35 | User · Penerima | Joko Susilo | `joko.susilo` | TKNO | Dept. Pengamanan | – |
+| 36 | User · Penerima | Teguh Wibowo | `teguh.wibowo` | TKO | Dept. Pengadaan Barang & Jasa | – |
+| 37 | User · Penerima | Nanda Oktaviani | `nanda.oktaviani` | TKO | Dept. Perencanaan, Penerimaan & Pergudangan | – |
+| 38 | User · Penerima | Bambang Kurniawan | `bambang.kurniawan` | TKO | Dept. Manajemen Risiko Korporasi (MRK) | – |
+| 39 | User · Penerima | Maya Putri | `maya.putri` | TKNO | Fungsional Tata Kelola & Kepatuhan (TKK) | – |
+
+Setiap departemen non-ADM punya minimal satu penerima, sehingga dokumen dummy bisa diuji ke departemen mana pun.
+Kurir baru yang ditambah lewat **Master Kurir** (wajib memilih departemen) otomatis dibuatkan akun
+`kurir.<nomor-id>` (tipe TKO) dengan **password awal acak** yang ditampilkan sekali ke Admin.
+
+Data dummy lain: 24 dokumen (`DOTS-0101`…`DOTS-0124`) di semua tahap, 5 jenis dokumen, 3 kurir, riwayat dan
+notifikasi per pengguna. ⚠️ **`npm run db:seed` MENGHAPUS (TRUNCATE) data dokumen, pengguna dan riwayat** lalu mengisi
+data dummy. Jangan jalankan ke database production yang berisi data asli; data dummy dan data asli tidak boleh
+dicampur.
 
 ### Hak akses per peran
 | | Admin | Kurir | Penerima |
 |---|---|---|---|
-| Menu | Dashboard, Registration, Tracking, Handover, History, Report, Jenis Dokumen, Kurir | Dashboard, Tracking, Handover, History | Dashboard, Tracking, Handover, History |
+| Menu | Dashboard, Registration, Tracking, Handover, History, Report, Jenis Dokumen, Kurir, Departemen | Dashboard, Tracking, Handover, History | Dashboard, Tracking, Handover, History |
 | Data terlihat | Semua dokumen | Dokumen yang ditugaskan kepadanya | Dokumen yang ditujukan kepadanya |
 | Aksi | Daftarkan/ubah/hapus dokumen (sebelum dikirim), kirim ke kurir, master data, reset simulasi | Catat penyerahan (foto; + scan wajah terdeteksi untuk Rahasia; + verifikasi QR), catat kendala | Konfirmasi penerimaan |
 

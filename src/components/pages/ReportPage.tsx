@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { ic } from '../../lib/icons';
 import { useDots } from '../ctx';
 import { Badge, Empty, PageHeader, Prog } from '../ui';
-import { Donut } from '../charts';
+import { Donut, HBars } from '../charts';
 import type { Doc } from '../../lib/types';
 
 export default function ReportPage() {
@@ -12,7 +12,7 @@ export default function ReportPage() {
   const R = +rp, D = docs.filter(d => !R || Date.now() - new Date(d.dibuat).getTime() <= R * 864e5), J = st.jenis, K = st.kurirs;
   const n = (f: (d: Doc) => boolean) => D.filter(f).length;
   const pal = ['#F43F5E', '#F59E0B', '#10B981', '#8B5CF6', '#EC4899'];
-  const jc = J.map((j, i) => [j.nama, n(d => d.jenisId === j.id), pal[i % 5]] as [string, number, string]), mx = Math.max(1, ...jc.map(x => x[1]));
+  const jc = J.map((j, i) => [j.nama, n(d => d.jenisId === j.id), pal[i % 5]] as [string, number, string]);
   const cs = ([['Dokumen Didaftarkan', 'var(--s-reg)'], ['Menunggu Penerimaan', '#F59E0B'], ['Dalam Perjalanan', 'var(--s-go)'], ['Selesai', '#10B981']] as [string, string][])
     .map(s => [s[0], n(d => d.status === s[0]), s[1]] as [string, number, string]);
   const tr = (key: any, a: React.ReactNode[]) => <tr key={key} style={{ cursor: 'default' }}>{a.map((x, i) => <td key={i}>{x}</td>)}</tr>;
@@ -31,7 +31,7 @@ export default function ReportPage() {
       <PageHeader page="report" actions={<label className="rsel"><span>Periode</span><select value={rp} onChange={e => setRp(e.target.value)}>{o('7', '7 hari')}{o('30', '30 hari')}{o('90', '90 hari')}{o('0', 'Semua')}</select></label>} />
       <div className="rp">
         <div className="card"><h3>Overview Jenis Dokumen</h3>
-          <div className="jbs">{jc.map(x => <div className="jb" key={x[0]}><div className="jh"><span><i style={{ background: x[2] }} />{x[0]}</span><b>{x[1]}</b></div><div className="jt"><i style={{ width: x[1] / mx * 100 + '%', background: x[2] }} /></div></div>)}</div></div>
+          <HBars items={jc} /></div>
         <div className="card"><h3>Overview Status</h3><Donut items={cs} unit="dokumen" label="Distribusi dokumen" /></div>
       </div>
       <div className="sgw"><div><b>Rincian Report</b><div className="hint">Data sesuai periode yang dipilih</div></div>

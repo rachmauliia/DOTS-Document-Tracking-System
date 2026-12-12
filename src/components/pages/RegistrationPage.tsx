@@ -6,12 +6,13 @@ import { useDots } from '../ctx';
 import { DocsView, Empty, PageHeader, ViewToggle } from '../ui';
 import { ScanModal } from '../modals';
 import { canDo, nextDocId, resolveId } from '../../lib/shared';
+import { DeptPicker } from './MasterPage';
 
 interface Reg { tipe: string; metode: string; qr: string; nama: string; jenisId: string; pt: string; pengirim: string; penerima: string; dept: string; catatan: string }
 const blankReg = (): Reg => ({ tipe: 'Umum', metode: 'Manual', qr: '', nama: '', jenisId: '', pt: 'Internal', pengirim: '', penerima: '', dept: '', catatan: '' });
 
 /* kolom pencarian karyawan (combobox) */
-function EmpCombo({ id, value, placeholder, onType, onPick }: { id: string; value: string; placeholder: string; onType: () => void; onPick: (n: string, dept: string) => void }) {
+function EmpCombo({ id, value, placeholder, onType, onPick, dept }: { id: string; value: string; placeholder: string; onType: () => void; onPick: (n: string, dept: string) => void; dept?: string }) {
   const { st } = useDots();
   const [text, setText] = useState(value), [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -19,7 +20,7 @@ function EmpCombo({ id, value, placeholder, onType, onPick }: { id: string; valu
     const md = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', md); return () => document.removeEventListener('mousedown', md);
   }, []);
-  const q = text.toLowerCase(), L = st.employees.filter(e => !q || e.nama.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q));
+  const q = text.toLowerCase(), L = st.employees.filter(e => (!dept || e.dept === dept) && (!q || e.nama.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q)));
   return (
     <div className="cb" ref={box}>
       <input id={id} value={text} placeholder={placeholder} autoComplete="off" onFocus={() => setOpen(true)}
@@ -128,11 +129,13 @@ export default function RegistrationPage() {
                 : <EmpCombo key={'pg' + reg.pt} id="pgr" value={reg.pengirim} placeholder="Cari nama karyawan" onType={() => set('pengirim', '')} onPick={n => { set('pengirim', n); clearErr('pengirim'); }} />}
             </F>
             <F k="penerima" l="Nama Penerima" rq>
-              <EmpCombo id="pnr" value={reg.penerima} placeholder="Cari nama karyawan" onType={() => setReg(r => ({ ...r, penerima: '', dept: '' }))}
+              <EmpCombo key={'pnr' + reg.dept} id="pnr" value={reg.penerima} dept={reg.dept || undefined} placeholder={reg.dept ? 'Cari karyawan di departemen ini' : 'Cari nama karyawan'} onType={() => setReg(r => ({ ...r, penerima: '' }))}
                 onPick={(n, d) => { setReg(r => ({ ...r, penerima: n, dept: d })); clearErr('penerima'); clearErr('dept'); }} />
             </F>
             <F k="dept" l="Departemen Tujuan" c="full" rq>
-              <input id="dpt" className="auto" readOnly tabIndex={-1} value={reg.dept} placeholder="Terisi otomatis sesuai penerima" /><div className="hint2">Mengikuti departemen karyawan penerima.</div>
+              <DeptPicker id="dpt" opts={st.depts} value={st.depts.find(d => d.label === reg.dept)?.id || ''}
+                onPick={idd => { const lb = st.depts.find(d => d.id === idd)?.label || ''; setReg(r => ({ ...r, dept: lb, penerima: findEmp(r.penerima)?.dept === lb ? r.penerima : '' })); clearErr('dept'); }} />
+              <div className="hint2">Pilih departemen untuk menyaring daftar penerima, atau pilih penerima langsung (departemen terisi otomatis).</div>
             </F>
             <F k="catatan" l="Catatan" c="full"><textarea rows={2} value={reg.catatan} onChange={e => set('catatan', e.target.value)} /></F>
           </div>

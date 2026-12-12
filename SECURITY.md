@@ -110,6 +110,18 @@ Telegram Bot API, webhook Telegram, dan layanan pesan eksternal **tidak dipakai 
 - Deteksi berjalan di browser kurir. Kurir yang paham teknis bisa memanggil API langsung dengan gambar apa pun.
   Fungsinya sebagai **bukti foto yang lebih layak**, bukan kontrol keamanan yang kuat.
 
+## 4a. Otorisasi peran (revisi 4)
+- **Sumber kebenaran peran = database**, bukan frontend. `requireUser()` membaca ulang baris `users` pada setiap
+  request, jadi perubahan peran di database langsung berlaku (token JWT tidak menyimpan hak akses yang dipercaya).
+- **ADMIN hanya untuk Dept. Administrasi Korporat (`DEP-05`)**, ditegakkan trigger PostgreSQL
+  `users_admin_hanya_adm` (BEFORE INSERT / UPDATE OF role, dept_id). Uji E2E `master` menjalankan
+  `UPDATE users SET role='admin'` langsung ke database untuk user non-ADM dan memastikan ditolak.
+- Tidak ada endpoint yang menerima `role` dari klien. Satu-satunya pembuatan user lewat aplikasi adalah Master Kurir,
+  yang menulis role `kurir` secara tetap di SQL server dan menolak departemen ADM.
+- Pilihan departemen di form hanya mengirim `deptId`; server memvalidasi ID itu ke tabel `departemen`.
+- Batasan: trigger tidak mengoreksi admin lama yang sudah ada sebelum migrasi; periksa dengan query di
+  `DEPLOYMENT.md` bagian 0.
+
 ## 5. Yang WAJIB dilakukan di luar kode
 
 1. **Ganti password semua akun.** Semua akun memakai `demo123`, yang tertulis di README. Tanpa ini, perbaikan lain

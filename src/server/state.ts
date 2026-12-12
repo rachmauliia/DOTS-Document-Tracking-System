@@ -1,5 +1,6 @@
 import { query } from './db';
 import type { AppState, Doc, Me } from '../lib/types';
+import { deptLabel } from '../lib/shared';
 
 const iso = (v: any) => (v instanceof Date ? v.toISOString() : v);
 
@@ -29,10 +30,16 @@ export async function loadState(me: Me): Promise<AppState> {
   const notifs = (await query('SELECT * FROM notifications WHERE user_id=$1 ORDER BY t DESC', [me.id]))
     .map(n => ({ id: n.id, t: iso(n.t), judul: n.judul, teks: n.teks, doc: n.doc_id, read: n.read }));
   const jenis = await query('SELECT id, nama FROM jenis_dokumen ORDER BY id');
-  const kurirs = await query('SELECT id, nama, hp FROM kurirs ORDER BY id');
+  const kurirs = (await query(`SELECT k.id, k.nama, k.hp, u.dept, u.dept_id FROM kurirs k
+      LEFT JOIN LATERAL (SELECT dept, dept_id FROM users WHERE kurir_id = k.id AND role = 'kurir' LIMIT 1) u ON TRUE ORDER BY k.id`))
+    .map(k => ({ id: k.id, nama: k.nama, hp: k.hp, dept: k.dept || '', deptId: k.dept_id || '' }));
   const isAdmin = me.role === 'admin';
   const employees = isAdmin ? await query('SELECT nama, dept FROM employees ORDER BY nama') : [];
+  // Master departemen (35 data) + jumlah pengguna/karyawan per departemen (untuk tampilan "dipakai")
+  const depts = isAdmin ? (await query(`SELECT d.id, coalesce(d.kode,'') AS kode, d.nama,
+      (SELECT count(*) FROM users u WHERE u.dept_id = d.id)::int + (SELECT count(*) FROM employees e WHERE e.dept_id = d.id AND NOT EXISTS (SELECT 1 FROM users u2 WHERE u2.nama = e.nama AND u2.dept_id = d.id))::int AS n
+      FROM departemen d ORDER BY d.id`)).map(d => ({ id: d.id, kode: d.kode, nama: d.nama, label: deptLabel(d.nama, d.kode), n: d.n })) : [];
   const stikers: AppState['stikers'] = {};
   if (isAdmin) (await query('SELECT * FROM qr_stickers')).forEach(s => (stikers[s.code] = { nama: s.nama, tipe: s.tipe }));
-  return { me, docs, notifs, jenis, kurirs: isAdmin || me.role === 'kurir' ? kurirs : [], employees, stikers };
+  return { me, docs, notifs, jenis, kurirs: isAdmin || me.role === 'kurir' ? kurirs : [], employees, depts, stikers };
 }

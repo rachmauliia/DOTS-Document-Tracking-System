@@ -42,6 +42,7 @@ export const P: Record<string, string> = {
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   report: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   mjenis: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+  mdept: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13.5h.01M15 13.5h.01"/>',
   mkurir: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M18 8v6M15 11h6"/>',
 };
 P.notifikasi = P.bell;

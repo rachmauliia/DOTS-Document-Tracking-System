@@ -187,3 +187,13 @@ export function Ovw({ items }: { items: ScardO[] }) {
     return o.on ? <button key={idx} type="button" className={cls} onClick={o.on}>{inner}</button> : <div key={idx} className={cls}>{inner}</div>;
   })}</div>;
 }
+
+/** Tombol kembali seragam di seluruh DOTS: ikon panah tebal 20 px, area sentuh ≥44×44 px, state hover/active/focus. */
+export function BackBtn({ onClick, label = 'Back', className = '' }: { onClick: () => void; label?: string; className?: string }) {
+  return (
+    <button type="button" className={`bk ${className}`} onClick={onClick} aria-label={label === 'Back' ? 'Kembali' : label}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+      <span>{label}</span>
+    </button>
+  );
+}

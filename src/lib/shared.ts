@@ -9,7 +9,7 @@ export const PCT: Record<string, number> = { reg: 25, transit: 50, failed: 50, d
 export const stCls: Record<string, string> = { 'Dokumen Didaftarkan': 'gray', 'Menunggu Penerimaan': 'warn', 'Dalam Perjalanan': 'prog', 'Selesai': 'ok' };
 export const TIPE_OPT = ['Umum', 'Rahasia'];
 export const TC: Record<string, string> = { Umum: 'gray', Rahasia: 'red' };
-export const RL: Record<string, string> = { admin: 'Admin', kurir: 'Kurir', penerima: 'Penerima' };
+export const RL: Record<string, string> = { admin: 'Admin', kurir: 'User · Kurir', penerima: 'User · Penerima' };
 
 /** btn: label tombol aksi (ringkas & seragam panjangnya), t: judul modal, ic: ikon, v: varian tombol. */
 export const ACT: Record<string, { btn: string; t: string; d: string; ic: string; v: 'pri' | 'warn' }> = {
@@ -71,6 +71,51 @@ export const mmss = (n: number) => String(Math.floor(Math.max(0, n) / 60)).padSt
 export const pct = (a: number, b: number) => b ? Math.round(a / b * 100) : 0;
 export const evts = (D: Doc[]) => D.flatMap(d => d.hist.map(h => ({ ...h, id: d.id, nama: d.nama }))).sort((a, b) => b.t.localeCompare(a.t));
 
+/* 35 departemen/unit PT Pupuk Kujang: [id, singkatan (boleh kosong), nama]. Sumber yang sama dipakai seed & migrasi (db/schema.sql). */
+export const DEPARTEMEN: [string, string, string][] = [
+  ['DEP-01', 'DPM', 'Dept. Perencanaan & Monitoring'],
+  ['DEP-02', 'DPI', 'Dept. Pengawasan Intern'],
+  ['DEP-03', 'KOM', 'Dept. Komunikasi Korporat'],
+  ['DEP-04', 'TJS', 'Dept. Tanggung Jawab Sosial & Lingkungan'],
+  ['DEP-05', 'ADM', 'Dept. Administrasi Korporat'],
+  ['DEP-06', '', 'Dept. Riset'],
+  ['DEP-07', '', 'Dept. Sistem Manajemen Terpadu & Inovasi'],
+  ['DEP-08', '', 'Dept. Pengelolaan Transformasi Bisnis'],
+  ['DEP-09', '', 'Dept. Pengelolaan Pelanggan'],
+  ['DEP-10', 'KIA', 'Dept. Operasi Pabrik I-A'],
+  ['DEP-11', 'KIB', 'Dept. Operasi Pabrik I-B'],
+  ['DEP-12', 'NPK', 'Dept. Operasi Pabrik NPK & Pengantongan'],
+  ['DEP-13', 'DPP', 'Dept. Proses & Pengelolaan Energi'],
+  ['DEP-14', 'KLH', 'Dept. Keselamatan, Kesehatan Kerja & Lingkungan Hidup'],
+  ['DEP-15', 'INS', 'Dept. Inspeksi Teknik & Keandalan'],
+  ['DEP-16', 'LTI', 'Dept. Teknologi Informasi PKC'],
+  ['DEP-17', 'REN', 'Dept. Perencanaan & Pengendalian Pemeliharaan'],
+  ['DEP-18', 'DOP', 'Dept. Pemeliharaan Mekanik & Sipil Pabrik'],
+  ['DEP-19', 'PLI', 'Dept. Pemeliharaan Listrik, Instrumen & Alat Berat'],
+  ['DEP-20', 'JPP', 'Dept. Jasa Pelayanan Pabrik'],
+  ['DEP-21', '', 'Dept. Pengembangan'],
+  ['DEP-22', '', 'Dept. Portofolio Bisnis'],
+  ['DEP-23', '', 'Dept. Rancang Bangun'],
+  ['DEP-24', '', 'Dept. Manajemen & Pengembangan SDM'],
+  ['DEP-25', '', 'Dept. Operasional SDM'],
+  ['DEP-26', 'ANG', 'Dept. Anggaran'],
+  ['DEP-27', 'KEU', 'Dept. Keuangan'],
+  ['DEP-28', 'AKT', 'Dept. Akuntansi'],
+  ['DEP-29', 'MRP', 'Dept. Administrasi Pemasaran & Penjualan'],
+  ['DEP-30', '', 'Dept. Pelayanan Umum'],
+  ['DEP-31', '', 'Dept. Pengamanan'],
+  ['DEP-32', '', 'Dept. Pengadaan Barang & Jasa'],
+  ['DEP-33', '', 'Dept. Perencanaan, Penerimaan & Pergudangan'],
+  ['DEP-34', 'MRK', 'Dept. Manajemen Risiko Korporasi'],
+  ['DEP-35', 'TKK', 'Fungsional Tata Kelola & Kepatuhan'],
+];
+export const ADM_DEPT_ID = 'DEP-05'; // Dept. Administrasi Korporat — satu-satunya departemen yang boleh berperan ADMIN
+/** Label tampilan departemen, mis. "Dept. Keuangan (KEU)". */
+export const deptLabel = (nama: string, kode?: string | null) => (kode ? `${nama} (${kode})` : nama);
+export const ADM_LABEL = 'Dept. Administrasi Korporat (ADM)';
+/** Peran tampilan: ADM → Admin; departemen lain → User dengan fungsi Kurir/Penerima sesuai penugasan. */
+export const roleLabel = (role: string) => (role === 'admin' ? 'Admin' : role === 'kurir' ? 'User · Kurir' : 'User · Penerima');
+
 /* Halaman dan menu per peran */
 export const PAGES: Record<string, { href: string; nav: string; title: string; sub: string }> = {
   dashboard: { href: '/dashboard', nav: 'Dashboard', title: 'Dashboard', sub: 'Ringkasan dokumen dan tugas.' },
@@ -81,10 +126,11 @@ export const PAGES: Record<string, { href: string; nav: string; title: string; s
   report: { href: '/report', nav: 'Report', title: 'Report Document', sub: 'Ringkasan dokumen per periode.' },
   mjenis: { href: '/master/jenis', nav: 'Jenis Dokumen', title: 'Master Jenis Dokumen', sub: 'Data master jenis dokumen.' },
   mkurir: { href: '/master/kurir', nav: 'Kurir', title: 'Master Kurir', sub: 'Data master kurir (nama dan nomor ID).' },
+  mdept: { href: '/master/departemen', nav: 'Departemen', title: 'Master Departemen', sub: 'Data 35 departemen/unit PT Pupuk Kujang.' },
   notifikasi: { href: '/notifikasi', nav: 'Notifikasi', title: 'Notifikasi', sub: 'Kabar terbaru dokumen.' },
 };
 export const MENU: Record<string, string[]> = {
-  admin: ['dashboard', 'registration', 'tracking', 'handover', 'history', 'report', 'mjenis', 'mkurir'],
+  admin: ['dashboard', 'registration', 'tracking', 'handover', 'history', 'report', 'mjenis', 'mkurir', 'mdept'],
   kurir: ['dashboard', 'tracking', 'handover', 'history'],
   penerima: ['dashboard', 'tracking', 'history', 'handover'],
 };

@@ -95,3 +95,76 @@ ALTER TABLE qr_stickers      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE document_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications    ENABLE ROW LEVEL SECURITY;
+
+
+-- ═══ Revisi 4: Master Departemen (35 departemen/unit) + relasi pengguna/karyawan → departemen ═══
+-- Hanya MENAMBAH (CREATE IF NOT EXISTS / ADD COLUMN IF NOT EXISTS / ON CONFLICT DO NOTHING): aman dijalankan ulang,
+-- tidak menghapus data. Kolom teks `dept` lama tetap ada (kompatibel); `dept_id` adalah relasi resminya.
+CREATE TABLE IF NOT EXISTS departemen (
+  id    TEXT PRIMARY KEY,              -- DEP-01 … DEP-35
+  kode  TEXT UNIQUE,                   -- singkatan resmi (boleh kosong)
+  nama  TEXT NOT NULL UNIQUE
+);
+INSERT INTO departemen(id, kode, nama) VALUES
+  ('DEP-01', 'DPM', 'Dept. Perencanaan & Monitoring'),
+  ('DEP-02', 'DPI', 'Dept. Pengawasan Intern'),
+  ('DEP-03', 'KOM', 'Dept. Komunikasi Korporat'),
+  ('DEP-04', 'TJS', 'Dept. Tanggung Jawab Sosial & Lingkungan'),
+  ('DEP-05', 'ADM', 'Dept. Administrasi Korporat'),
+  ('DEP-06', NULL, 'Dept. Riset'),
+  ('DEP-07', NULL, 'Dept. Sistem Manajemen Terpadu & Inovasi'),
+  ('DEP-08', NULL, 'Dept. Pengelolaan Transformasi Bisnis'),
+  ('DEP-09', NULL, 'Dept. Pengelolaan Pelanggan'),
+  ('DEP-10', 'KIA', 'Dept. Operasi Pabrik I-A'),
+  ('DEP-11', 'KIB', 'Dept. Operasi Pabrik I-B'),
+  ('DEP-12', 'NPK', 'Dept. Operasi Pabrik NPK & Pengantongan'),
+  ('DEP-13', 'DPP', 'Dept. Proses & Pengelolaan Energi'),
+  ('DEP-14', 'KLH', 'Dept. Keselamatan, Kesehatan Kerja & Lingkungan Hidup'),
+  ('DEP-15', 'INS', 'Dept. Inspeksi Teknik & Keandalan'),
+  ('DEP-16', 'LTI', 'Dept. Teknologi Informasi PKC'),
+  ('DEP-17', 'REN', 'Dept. Perencanaan & Pengendalian Pemeliharaan'),
+  ('DEP-18', 'DOP', 'Dept. Pemeliharaan Mekanik & Sipil Pabrik'),
+  ('DEP-19', 'PLI', 'Dept. Pemeliharaan Listrik, Instrumen & Alat Berat'),
+  ('DEP-20', 'JPP', 'Dept. Jasa Pelayanan Pabrik'),
+  ('DEP-21', NULL, 'Dept. Pengembangan'),
+  ('DEP-22', NULL, 'Dept. Portofolio Bisnis'),
+  ('DEP-23', NULL, 'Dept. Rancang Bangun'),
+  ('DEP-24', NULL, 'Dept. Manajemen & Pengembangan SDM'),
+  ('DEP-25', NULL, 'Dept. Operasional SDM'),
+  ('DEP-26', 'ANG', 'Dept. Anggaran'),
+  ('DEP-27', 'KEU', 'Dept. Keuangan'),
+  ('DEP-28', 'AKT', 'Dept. Akuntansi'),
+  ('DEP-29', 'MRP', 'Dept. Administrasi Pemasaran & Penjualan'),
+  ('DEP-30', NULL, 'Dept. Pelayanan Umum'),
+  ('DEP-31', NULL, 'Dept. Pengamanan'),
+  ('DEP-32', NULL, 'Dept. Pengadaan Barang & Jasa'),
+  ('DEP-33', NULL, 'Dept. Perencanaan, Penerimaan & Pergudangan'),
+  ('DEP-34', 'MRK', 'Dept. Manajemen Risiko Korporasi'),
+  ('DEP-35', 'TKK', 'Fungsional Tata Kelola & Kepatuhan')
+ON CONFLICT (id) DO NOTHING;
+ALTER TABLE departemen ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE users     ADD COLUMN IF NOT EXISTS dept_id TEXT REFERENCES departemen(id) ON DELETE RESTRICT;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS dept_id TEXT REFERENCES departemen(id) ON DELETE RESTRICT;
+
+-- Isi dept_id untuk data lama yang namanya cocok (mis. "Administrasi Korporat" → DEP-05). Yang tidak cocok dibiarkan NULL.
+UPDATE users u SET dept_id = d.id FROM departemen d
+ WHERE u.dept_id IS NULL AND lower(u.dept) IN (lower(d.nama), lower(regexp_replace(d.nama, '^(Dept\. |Fungsional )', '')), lower(coalesce(d.kode, '#')),
+       lower(d.nama || coalesce(' (' || d.kode || ')', '')));
+UPDATE employees e SET dept_id = d.id FROM departemen d
+ WHERE e.dept_id IS NULL AND lower(e.dept) IN (lower(d.nama), lower(regexp_replace(d.nama, '^(Dept\. |Fungsional )', '')), lower(coalesce(d.kode, '#')),
+       lower(d.nama || coalesce(' (' || d.kode || ')', '')));
+
+-- KEAMANAN PERAN: peran ADMIN hanya untuk pengguna Dept. Administrasi Korporat (DEP-05). Ditegakkan DATABASE,
+-- jadi tidak bisa dilewati dari frontend/API. Hanya berlaku saat INSERT atau saat role/dept_id diubah
+-- (data lama tidak terkunci, mis. ganti password tetap bisa).
+CREATE OR REPLACE FUNCTION dots_admin_hanya_adm() RETURNS trigger AS $$
+BEGIN
+  IF NEW.role = 'admin' AND NEW.dept_id IS DISTINCT FROM 'DEP-05' THEN
+    RAISE EXCEPTION 'Peran admin hanya untuk pengguna Dept. Administrasi Korporat (ADM).';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS users_admin_hanya_adm ON users;
+CREATE TRIGGER users_admin_hanya_adm BEFORE INSERT OR UPDATE OF role, dept_id ON users
+  FOR EACH ROW EXECUTE FUNCTION dots_admin_hanya_adm();

@@ -192,23 +192,71 @@ function Bars({ buckets, vis, sel, onSel }: { buckets: Bucket[]; vis: TK[]; sel:
   );
 }
 
-/* Donut generik (Komposisi Aktivitas & Overview Status) */
+/** Fokus dari keyboard saja (bukan dari ketukan/klik, yang sudah ditangani onClick). */
+const kb = (e: React.FocusEvent<Element>) => { try { return e.currentTarget.matches(':focus-visible'); } catch { return true; } };
+
+/* Donut generik (Komposisi Aktivitas & Overview Status).
+ * Interaksi: hover/fokus (mouse, keyboard) atau ketuk (layar sentuh) menyorot segmen, meredupkan yang lain,
+ * dan menampilkan nilai + persentase segmen itu di tengah donut. Datanya selalu dari props (data asli). */
 export function Donut({ items, unit, label, suffix, onPick, active }: { items: [string, number, string][]; unit: string; label: string; suffix?: string; onPick?: (label: string) => void; active?: string }) {
+  const [hv, setHv] = useState<string | null>(null), ptr = useRef('mouse');
   const tot = items.reduce((a, x) => a + x[1], 0), C = 2 * Math.PI * 54; let off = 0;
+  const foc = hv ?? active ?? null, F = foc ? items.find(x => x[0] === foc) : undefined;
+  const pct = (v: number) => (tot ? Math.round(v / tot * 100) : 0);
+  const enter = (k: string) => { if (ptr.current === 'mouse') setHv(k); };
+  const leave = () => { if (ptr.current === 'mouse') setHv(null); };
+  const pick = (k: string) => {
+    // Sentuhan: ketuk pertama menyorot (tooltip di tengah), ketuk berikutnya menjalankan aksi/menutup sorotan.
+    if (ptr.current !== 'mouse' && hv !== k) { setHv(k); return; }
+    if (onPick) onPick(k); else setHv(hv === k ? null : k);
+  };
   const arcs = tot ? items.map((x, i) => {
-    const l = x[1] / tot * C, el = x[1] ? <circle key={i} r="54" cx="80" cy="80" fill="none" stroke={x[2]} strokeWidth={active === x[0] ? 26 : 22} opacity={active && active !== x[0] ? .35 : 1} strokeDasharray={`${l} ${C - l}`} strokeDashoffset={-off} transform="rotate(-90 80 80)"
-      style={onPick ? { cursor: 'pointer' } : undefined} onClick={onPick ? () => onPick(x[0]) : undefined}><title>{`${x[0]}: ${x[1]}${suffix || ''}`}</title></circle> : null;
+    const l = x[1] / tot * C, on = foc === x[0], dim = !!foc && !on;
+    const el = x[1] ? <circle key={i} className={'dn-arc' + (on ? ' on' : '')} r="54" cx="80" cy="80" fill="none" stroke={x[2]} strokeWidth={on ? 27 : 22} opacity={dim ? .3 : 1}
+      strokeDasharray={`${l} ${C - l}`} strokeDashoffset={-off} transform="rotate(-90 80 80)" tabIndex={0} role="button" aria-label={`${x[0]}: ${x[1]} ${unit} (${pct(x[1])}%)`}
+      onPointerDown={e => { ptr.current = e.pointerType || 'mouse'; }} onMouseEnter={() => enter(x[0])} onMouseLeave={leave}
+      onFocus={e => { if (kb(e)) setHv(x[0]); }} onBlur={() => setHv(null)} onClick={() => pick(x[0])}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onPick) onPick(x[0]); } }}><title>{`${x[0]}: ${x[1]}${suffix || ''}`}</title></circle> : null;
     off += l; return el;
   }) : <circle r="54" cx="80" cy="80" fill="none" stroke="currentColor" opacity=".12" strokeWidth="22" />;
   return (
-    <div className="dn">
+    <div className="dn" onMouseLeave={leave}>
       <svg viewBox="0 0 160 160" role="img" aria-label={label}>{arcs}
-        <text x="80" y="80" textAnchor="middle" fontSize="28" fontWeight="700" fill="var(--tx)">{tot}</text>
-        <text x="80" y="98" textAnchor="middle" fontSize="10" fill="var(--tx2)">{unit}</text></svg>
-      <ul className="dnl">{items.map(x => { const row = <><i style={{ background: x[2] }} /><span>{x[0]}</span><b>{x[1]}</b><small>{tot ? Math.round(x[1] / tot * 100) : 0}%</small></>;
-        return <li key={x[0]} className={active === x[0] ? 'on' : ''}>{onPick ? <button type="button" aria-pressed={active === x[0]} onClick={() => onPick(x[0])}>{row}</button> : row}</li>; })}</ul>
+        {F ? <>
+          <text x="80" y="76" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--tx)">{F[1]}</text>
+          <text x="80" y="92" textAnchor="middle" fontSize="10" fontWeight="600" fill={F[2]}>{pct(F[1])}%</text>
+          <text x="80" y="106" textAnchor="middle" fontSize="8.5" fill="var(--tx2)">{F[0].length > 20 ? F[0].slice(0, 19) + '…' : F[0]}</text>
+        </> : <>
+          <text x="80" y="80" textAnchor="middle" fontSize="28" fontWeight="700" fill="var(--tx)">{tot}</text>
+          <text x="80" y="98" textAnchor="middle" fontSize="10" fill="var(--tx2)">{unit}</text></>}
+      </svg>
+      <p className="sr-only" aria-live="polite">{F ? `${F[0]}: ${F[1]} ${unit}, ${pct(F[1])} persen` : ''}</p>
+      <ul className="dnl">{items.map(x => { const row = <><i style={{ background: x[2] }} /><span>{x[0]}</span><b>{x[1]}</b><small>{pct(x[1])}%</small></>;
+        const cls = (active === x[0] ? 'on ' : '') + (foc === x[0] ? 'hv' : foc ? 'dim' : '');
+        return <li key={x[0]} className={cls.trim()} onMouseEnter={() => enter(x[0])} onMouseLeave={leave}>
+          {onPick ? <button type="button" aria-pressed={active === x[0]} onPointerDown={e => { ptr.current = e.pointerType || 'mouse'; }} onFocus={e => { if (kb(e)) setHv(x[0]); }} onBlur={() => setHv(null)} onClick={() => onPick(x[0])}>{row}</button> : row}</li>; })}</ul>
     </div>
   );
+}
+
+/* Batang horizontal (Overview Jenis Dokumen) dengan sorotan hover/fokus/ketuk dan tooltip jumlah + persentase. */
+export function HBars({ items }: { items: [string, number, string][] }) {
+  const [hv, setHv] = useState<string | null>(null), ptr = useRef('mouse');
+  const mx = Math.max(1, ...items.map(x => x[1])), tot = items.reduce((a, x) => a + x[1], 0);
+  useEffect(() => {
+    if (hv === null || ptr.current === 'mouse') return;
+    const close = (e: PointerEvent) => { if (!(e.target as Element).closest?.('.jbs')) setHv(null); };
+    document.addEventListener('pointerdown', close); return () => document.removeEventListener('pointerdown', close);
+  }, [hv]);
+  return <div className="jbs" onMouseLeave={() => { if (ptr.current === 'mouse') setHv(null); }}>{items.map(x => {
+    const on = hv === x[0], p = tot ? Math.round(x[1] / tot * 100) : 0;
+    return <button type="button" className={'jb' + (on ? ' on' : hv ? ' dim' : '')} key={x[0]} aria-label={`${x[0]}: ${x[1]} dokumen (${p}%)`}
+      onPointerDown={e => { ptr.current = e.pointerType || 'mouse'; }} onMouseEnter={() => { if (ptr.current === 'mouse') setHv(x[0]); }}
+      onFocus={e => { if (kb(e)) setHv(x[0]); }} onBlur={() => setHv(null)} onClick={() => { if (ptr.current !== 'mouse') setHv(on ? null : x[0]); }}>
+      <div className="jh"><span><i style={{ background: x[2] }} />{x[0]}</span><b>{x[1]}</b></div>
+      <div className="jt"><i style={{ width: x[1] / mx * 100 + '%', background: x[2] }} /></div>
+      {on ? <span className="jtip" role="tooltip">{x[1]} dokumen · {p}% dari {tot}</span> : null}
+    </button>; })}</div>;
 }
 
 export type { Doc };

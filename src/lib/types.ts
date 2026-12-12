@@ -18,9 +18,10 @@ export interface Doc {
 }
 export interface Notif { id: string; t: string; judul: string; teks: string; doc: string | null; read: boolean }
 export interface Jenis { id: string; nama: string }
-export interface KurirM { id: string; nama: string; hp: string }
+export interface KurirM { id: string; nama: string; hp: string; dept?: string; deptId?: string }
+export interface Dept { id: string; kode: string; nama: string; label: string; n?: number }
 export interface Emp { nama: string; dept: string }
 export interface AppState {
   me: Me; docs: Doc[]; notifs: Notif[]; jenis: Jenis[]; kurirs: KurirM[];
-  employees: Emp[]; stikers: Record<string, { nama: string; tipe: 'Umum' | 'Rahasia' }>;
+  employees: Emp[]; depts: Dept[]; stikers: Record<string, { nama: string; tipe: 'Umum' | 'Rahasia' }>;
 }

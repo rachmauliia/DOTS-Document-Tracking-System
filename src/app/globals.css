@@ -1097,3 +1097,72 @@ input:focus,select:focus,textarea:focus,.sbar:focus-within{box-shadow:0 0 0 3px 
 
 /* Tooltip grafik ringkas di ponsel agar muat di samping batang */
 @media(max-width:480px){.ctip{min-width:0;width:max-content;max-width:150px;font-size:11px;padding:6px 8px;line-height:1.45}.ctip b{font-size:11.5px}.ctip em{padding-left:8px}}
+
+/* ═══ v28: Menu profil & Logout responsif ═══ */
+.pop{width:280px;max-width:calc(100vw - 16px);padding:14px;gap:10px;align-items:stretch;border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06)}
+.pop-h{display:flex;align-items:center;gap:10px;min-width:0}
+.pop-av{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--pri);color:#fff;font-weight:700;font-size:16px}
+.pop-id{display:grid;min-width:0}.pop-id b{font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pop-id small{font-size:12.5px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop-tags{display:flex;flex-wrap:wrap;gap:6px}.pop .pop-tags .b{font-size:12px;padding:3px 10px}
+.pop-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;padding:10px 0 0;border-top:1px solid var(--bd);font-size:12.5px;line-height:1.4}
+.pop-kv dt{color:var(--tx2)}.pop-kv dd{margin:0;color:var(--tx);overflow-wrap:anywhere}
+.pop-out{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:2px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;font-weight:600;cursor:pointer;flex-direction:row;transition:background .15s,border-color .15s,color .15s}
+.pop-out .ic{width:18px;height:18px;flex:none}
+.pop-out:hover{border-color:var(--err);color:var(--err);background:#FEF2F2}[data-theme=dark] .pop-out:hover{background:#2A1414}
+.pop-out:focus-visible{outline:0;box-shadow:0 0 0 3px var(--ring)}
+/* Ponsel: menu menempel ke tepi kanan layar (tidak keluar viewport) */
+@media(max-width:560px){.pw.open .pop{position:fixed;right:8px;top:60px;width:min(300px,calc(100vw - 16px))}}
+/* Layar besar (TV/monitor ≥1920px): sedikit lebih lega */
+@media(min-width:1920px){.pop{width:300px;padding:16px}.pop-out{min-height:46px;font-size:15px}}
+
+/* ═══ v28: Badge status (indikator, bukan tombol) – satu ukuran di semua halaman & perangkat ═══ */
+.b{display:inline-flex;align-items:center;gap:6px;min-height:22px;max-width:100%;padding:2px 9px;border-radius:6px;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;vertical-align:middle;cursor:default;user-select:none}
+.b i{flex:none;width:6px;height:6px}.b .ic{flex:none;width:12px;height:12px}
+.tb td .b,.tb.tbm td .b,.str .b{white-space:nowrap}
+/* kartu ponsel: label status tetap 1 baris; hanya di layar sangat sempit boleh turun baris dengan rapi */
+@media(max-width:560px){.b{font-size:11.5px;padding:2px 8px;gap:5px}}
+@media(max-width:359px){.tb.tbm td .b{white-space:normal;text-wrap:balance;text-align:left}}
+@media(min-width:1920px){.b{font-size:13px;min-height:24px;padding:3px 10px}}
+
+/* ═══ v28: Tombol kembali seragam ═══ */
+.bk{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0 14px 0 10px;border:1px solid transparent;border-radius:10px;background:none;color:var(--k,var(--pri));font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.bk svg{flex:none}
+.bk:hover{background:var(--kt,var(--lg));text-decoration:none}
+.bk:active{transform:translateX(-1px)}
+.bk:focus-visible{outline:0;box-shadow:0 0 0 3px var(--kring,var(--ring))}
+.au .bk.au-backlink{display:flex;margin:12px auto 0;padding:0 16px 0 12px}
+.au .bk.au-backtop{margin:-8px 0 6px -10px}
+.btn-back svg{margin-right:2px}
+
+/* ═══ v28: Transisi pergantian tema (hanya aktif ±0,3 detik saat tombol tema ditekan) ═══ */
+html.theme-anim,html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{
+  transition:background-color .28s ease,color .28s ease,border-color .28s ease,fill .28s ease,stroke .28s ease,box-shadow .28s ease!important;transition-delay:0s!important}
+@media(prefers-reduced-motion:reduce){html.theme-anim,html.theme-anim *{transition:none!important}}
+
+/* ═══ v28: KPI & indikator dashboard lebih proporsional ═══ */
+.stat b{font-size:24px;line-height:1.15}.stat .si{width:36px;height:36px}.stat .si .ic{width:18px;height:18px}
+.kp b{font-size:22px}.kp i{width:34px;height:34px}.kp i .ic{width:17px;height:17px}.kp span{font-size:12.5px}
+.ik{gap:10px;padding:10px 0}.pair .ik{padding:10px 0}
+.ik .si{width:32px;height:32px}.ik .si .ic{width:16px;height:16px}
+.ik b{font-size:13.5px}.ik small{font-size:12px;margin-top:1px}.ik .v{font-size:16px;font-weight:700;color:var(--tx)}
+.str>b{font-size:14.5px}
+@media(max-width:600px){.stat b{font-size:20px}.kp b{font-size:19px}.ik .v{font-size:15px}}
+@media(min-width:1920px){.stat b{font-size:26px}.ik .v{font-size:17px}}
+
+/* ═══ v28: Interaksi grafik report (hover, fokus, ketuk) ═══ */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.jb{position:relative;display:block;width:100%;text-align:left;background:none;border:0;padding:6px 8px;margin:-6px -8px;width:calc(100% + 16px);color:inherit;font:inherit;cursor:pointer;border-radius:8px;transition:background-color .18s ease,opacity .18s ease;-webkit-tap-highlight-color:transparent}
+.jb:hover,.jb.on{background:var(--soft)}.jb.dim{opacity:.5}
+.jb:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.jb .jt i{transition:width .45s cubic-bezier(.2,.8,.2,1),filter .18s ease}.jb.on .jt i{filter:brightness(1.08) saturate(1.15)}
+.jb.on .jt{height:12px;margin-top:-1px}
+.jtip{position:absolute;right:8px;top:-28px;z-index:3;background:var(--tx);color:var(--bg,#fff);font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.dn-arc{cursor:pointer;transition:stroke-width .18s ease,opacity .18s ease;outline:none}
+.dn-arc:focus-visible{filter:drop-shadow(0 0 3px var(--pri))}
+.dnl li{transition:opacity .18s ease,background-color .18s ease}.dnl li.dim{opacity:.45}.dnl li.hv{background:var(--soft)}
+@media(prefers-reduced-motion:reduce){.jb,.jb .jt i,.dn-arc,.dnl li{transition:none}}
+
+/* Pilihan departemen panjang tetap terbaca */
+.cv.wrap{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.dpk .cbl{max-height:260px;overflow-y:auto}
+.dpk .cbl li{white-space:normal;line-height:1.3}

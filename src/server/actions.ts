@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { randomInt } from 'node:crypto';
 import { tx } from './db';
 import { HttpError } from './auth';
-import { ACT, canDo, isSec, nextDocId, resolveId, ALASAN } from '../lib/shared';
+import { ACT, ADM_DEPT_ID, canDo, deptLabel, isSec, nextDocId, resolveId, ALASAN } from '../lib/shared';
 import type { Me } from '../lib/types';
 
 const NOW = () => new Date();
@@ -62,7 +62,7 @@ export async function createDoc(me: Me, b: DocInput) {
     const t = NOW();
     await c.query(
       `INSERT INTO documents(id,nama,tipe,jenis_id,pengirim,penerima,dept_tujuan,dept_asal,metode,qr,status,stage,lokasi,catatan,registered_by,dibuat,upd)
-       VALUES($1,$2,$3,$4,$5,$6,$7,'Administrasi Korporat',$8,$9,'Dokumen Didaftarkan','reg','Administrasi Korporat',$10,$11,$12,$12)`,
+       VALUES($1,$2,$3,$4,$5,$6,$7,'Dept. Administrasi Korporat (ADM)',$8,$9,'Dokumen Didaftarkan','reg','Dept. Administrasi Korporat (ADM)',$10,$11,$12,$12)`,
       [x.id, v.nama, v.tipe, v.jenisId, v.pengirim, v.penerima, v.dept, metode, x.qr, v.catatan, me.id, t]);
     await c.query('INSERT INTO document_history(doc_id,t,aksi,oleh,peran,ket) VALUES($1,$2,$3,$4,$5,$6)',
       [x.id, t, 'Dokumen didaftarkan', me.nama, 'Admin', 'Registrasi ' + (metode === 'QR' ? 'dengan QR Code' : 'dengan ID otomatis')]);
@@ -167,48 +167,103 @@ const tempPassword = () => {
   return Array.from({ length: 12 }, () => A[randomInt(A.length)]).join('');
 };
 
-export const nextMasterId = (pre: string, ids: string[]) =>
-  pre + String(Math.max(0, ...ids.filter(i => i.startsWith(pre)).map(i => +i.slice(pre.length).replace(/\D/g, '') || 0)) + 1).padStart(3, '0');
+export const nextMasterId = (pre: string, ids: string[], pad = 3) =>
+  pre + String(Math.max(0, ...ids.filter(i => i.startsWith(pre)).map(i => +i.slice(pre.length).replace(/\D/g, '') || 0)) + 1).padStart(pad, '0');
 
-export async function masterCreate(kind: 'jenis' | 'kurir', b: any) {
+type MKind = 'jenis' | 'kurir' | 'dept';
+const MT: Record<MKind, { tbl: string; pre: string; pad: number }> = {
+  jenis: { tbl: 'jenis_dokumen', pre: 'JD-', pad: 3 }, kurir: { tbl: 'kurirs', pre: 'KR-', pad: 3 }, dept: { tbl: 'departemen', pre: 'DEP-', pad: 2 },
+};
+/** Departemen kurir: wajib dari master departemen dan BUKAN Administrasi Korporat (ADM = peran Admin). */
+async function kurirDept(c: any, deptId: string) {
+  const d = (await c.query('SELECT id, kode, nama FROM departemen WHERE id=$1', [deptId])).rows[0];
+  if (!d) throw new HttpError(400, 'Pilih departemen kurir dari daftar.');
+  if (d.id === ADM_DEPT_ID) throw new HttpError(400, 'Pengguna Dept. Administrasi Korporat berperan Admin, bukan kurir. Pilih departemen lain.');
+  return { id: d.id as string, label: deptLabel(d.nama, d.kode) };
+}
+function deptInput(b: any) {
+  const nama = String(b.nama || '').trim().replace(/\s+/g, ' '), kode = String(b.kode || '').trim().toUpperCase();
+  if (!nama) throw new HttpError(400, 'Nama departemen wajib diisi.');
+  if (nama.length > 120) throw new HttpError(400, 'Nama departemen terlalu panjang.');
+  if (kode && !/^[A-Z0-9]{2,6}$/.test(kode)) throw new HttpError(400, 'Singkatan 2–6 huruf/angka.');
+  return { nama, kode: kode || null };
+}
+
+export async function masterCreate(kind: MKind, b: any) {
   // ID dibuat SERVER (bukan dari input pengguna): awalan + nomor urut berikutnya, di dalam transaksi yang dikunci
   // (advisory lock per tabel) sehingga dua admin yang menyimpan bersamaan tidak mendapat ID yang sama.
+  const { tbl, pre, pad } = MT[kind];
+  if (kind === 'dept') {
+    const v = deptInput(b);
+    return tx(async c => {
+      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['dots-master-' + tbl]);
+      if ((await c.query('SELECT 1 FROM departemen WHERE lower(nama)=lower($1) OR (kode IS NOT NULL AND kode=$2)', [v.nama, v.kode])).rowCount)
+        throw new HttpError(409, 'Nama atau singkatan departemen sudah ada.');
+      const id = nextMasterId(pre, (await c.query('SELECT id FROM departemen')).rows.map((r: any) => r.id), pad);
+      await c.query('INSERT INTO departemen(id,kode,nama) VALUES($1,$2,$3)', [id, v.kode, v.nama]);
+      return { id };
+    });
+  }
   const nama = String(b.nama || '').trim(), hp = String(b.hp || '').trim();
   if (!nama) throw new HttpError(400, 'Nama wajib diisi.');
   if (kind === 'kurir' && !hp) throw new HttpError(400, 'No. HP wajib diisi.');
   if (nama.length > 120 || hp.length > 30) throw new HttpError(400, 'Data terlalu panjang.');
   return tx(async c => {
-    const tbl = kind === 'jenis' ? 'jenis_dokumen' : 'kurirs', pre = kind === 'jenis' ? 'JD-' : 'KR-';
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['dots-master-' + tbl]);
     const ids: string[] = (await c.query(`SELECT id FROM ${tbl}`)).rows.map((r: any) => r.id);
-    const id = nextMasterId(pre, ids);
+    const id = nextMasterId(pre, ids, pad);
     if (kind === 'jenis') { await c.query('INSERT INTO jenis_dokumen(id,nama) VALUES($1,$2)', [id, nama]); return { id }; }
+    const dept = await kurirDept(c, String(b.deptId || ''));
     await c.query('INSERT INTO kurirs(id,nama,hp) VALUES($1,$2,$3)', [id, nama, hp]);
-    // akun login kurir otomatis dengan password awal ACAK (ditampilkan sekali ke Admin)
+    // akun login kurir otomatis (peran USER dengan fungsi KURIR) dengan password awal ACAK (ditampilkan sekali ke Admin)
     const username = 'kurir.' + id.toLowerCase(), pw = tempPassword();
-    await c.query(`INSERT INTO users(id,username,password_hash,nama,role,status,dept,hp,kurir_id) VALUES($1,$2,$3,$4,'kurir','TKO','Logistik',$5,$6)`,
-      ['kurir-' + id.toLowerCase(), username, await bcrypt.hash(pw, 12), nama, hp, id]);
+    await c.query(`INSERT INTO users(id,username,password_hash,nama,role,status,dept,dept_id,hp,kurir_id) VALUES($1,$2,$3,$4,'kurir','TKO',$5,$6,$7,$8)`,
+      ['kurir-' + id.toLowerCase(), username, await bcrypt.hash(pw, 12), nama, dept.label, dept.id, hp, id]);
     return { id, username, tempPassword: pw };
   });
 }
-export async function masterUpdate(kind: 'jenis' | 'kurir', id: string, b: any) {
+export async function masterUpdate(kind: MKind, id: string, b: any) {
+  if (kind === 'dept') {
+    const v = deptInput(b);
+    return tx(async c => {
+      const old = (await c.query('SELECT * FROM departemen WHERE id=$1', [id])).rows[0];
+      if (!old) throw new HttpError(404, 'Data tidak ditemukan.');
+      if ((await c.query('SELECT 1 FROM departemen WHERE id<>$1 AND (lower(nama)=lower($2) OR (kode IS NOT NULL AND kode=$3))', [id, v.nama, v.kode])).rowCount)
+        throw new HttpError(409, 'Nama atau singkatan departemen sudah ada.');
+      await c.query('UPDATE departemen SET nama=$2, kode=$3 WHERE id=$1', [id, v.nama, v.kode]);
+      // label teks ikut diperbarui agar UI & dokumen konsisten dengan relasi dept_id
+      const lb = deptLabel(v.nama, v.kode), oldLb = deptLabel(old.nama, old.kode);
+      await c.query('UPDATE users SET dept=$2 WHERE dept_id=$1', [id, lb]);
+      await c.query('UPDATE employees SET dept=$2 WHERE dept_id=$1', [id, lb]);
+      await c.query('UPDATE documents SET dept_tujuan=$2 WHERE dept_tujuan=$1', [oldLb, lb]);
+      return { id };
+    });
+  }
   const nama = String(b.nama || '').trim(), hp = String(b.hp || '').trim();
   if (!nama) throw new HttpError(400, 'Nama wajib diisi.');
   if (nama.length > 120 || hp.length > 30) throw new HttpError(400, 'Data terlalu panjang.');
   if (kind === 'kurir' && !hp) throw new HttpError(400, 'No. HP wajib diisi.');
   return tx(async c => {
-    const tbl = kind === 'jenis' ? 'jenis_dokumen' : 'kurirs';
+    const tbl = MT[kind].tbl;
     if (!(await c.query(`SELECT 1 FROM ${tbl} WHERE id=$1`, [id])).rowCount) throw new HttpError(404, 'Data tidak ditemukan.');
     if (kind === 'jenis') await c.query('UPDATE jenis_dokumen SET nama=$2 WHERE id=$1', [id, nama]);
     else {
       await c.query('UPDATE kurirs SET nama=$2, hp=$3 WHERE id=$1', [id, nama, hp]);
       await c.query('UPDATE users SET nama=$2, hp=$3 WHERE kurir_id=$1', [id, nama, hp]);
+      if (b.deptId) { const d = await kurirDept(c, String(b.deptId)); await c.query("UPDATE users SET dept=$2, dept_id=$3 WHERE kurir_id=$1 AND role='kurir'", [id, d.label, d.id]); }
     }
     return { id };
   });
 }
-export async function masterDelete(kind: 'jenis' | 'kurir', id: string) {
+export async function masterDelete(kind: MKind, id: string) {
   return tx(async c => {
+    if (kind === 'dept') {
+      const n = (await c.query('SELECT (SELECT count(*) FROM users WHERE dept_id=$1) + (SELECT count(*) FROM employees WHERE dept_id=$1) AS n', [id])).rows[0].n;
+      if (+n) throw new HttpError(409, 'Masih dipakai ' + n + ' pengguna/karyawan, tidak bisa dihapus.');
+      if (id === ADM_DEPT_ID) throw new HttpError(409, 'Dept. Administrasi Korporat tidak boleh dihapus (dasar peran Admin).');
+      await c.query('DELETE FROM departemen WHERE id=$1', [id]);
+      return { id };
+    }
     const col = kind === 'jenis' ? 'jenis_id' : 'kurir_id';
     const n = (await c.query(`SELECT count(*)::int AS n FROM documents WHERE ${col}=$1`, [id])).rows[0].n;
     if (n) throw new HttpError(409, 'Masih dipakai ' + n + ' dokumen, tidak bisa dihapus.');

@@ -89,8 +89,12 @@ export default function AppProvider({ initial, children }: { initial: AppState; 
   }, [st.docs, me, askReview, api, closeModal, refresh, toast, openDetail]);
 
   const toggleTheme = useCallback(() => {
-    const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = n;
+    const root = document.documentElement, n = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    // Transisi halus hanya SELAMA pergantian tema (kelas dilepas lagi), agar interaksi lain tetap responsif.
+    // Pengguna yang memilih "kurangi gerakan" (prefers-reduced-motion) tidak mendapat animasi.
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!calm) { root.classList.add('theme-anim'); clearTimeout((window as any).__dotsThemeT); (window as any).__dotsThemeT = setTimeout(() => root.classList.remove('theme-anim'), 360); }
+    root.dataset.theme = n;
     try { localStorage.setItem('dots_theme', n); } catch { /* abaikan */ }
     setDark(n === 'dark');
   }, []);
