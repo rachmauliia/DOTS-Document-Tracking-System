@@ -1,5 +1,5 @@
 'use client';
-/* Utilitas kamera: buka stream, pemindai QR nyata, dan deteksi wajah nyata (MediaPipe). */
+/* Utilitas kamera: buka stream dan deteksi wajah nyata (MediaPipe). */
 
 export const camErr = (e: any) => ({
   NotAllowedError: 'Izin kamera ditolak. Aktifkan izin kamera pada browser, lalu coba lagi.',
@@ -32,63 +32,7 @@ export function shrink(src: CanvasImageSource, w: number, h: number, max = 480) 
   return c.toDataURL('image/jpeg', 0.7);
 }
 
-/* ======================= QR ======================= */
-/**
- * Memindai QR terus-menerus dari <video>. Pakai BarcodeDetector bawaan bila ada (Chrome Android/macOS),
- * jika tidak pakai jsQR (JavaScript murni) sehingga jalan juga di iPhone/Safari, Firefox, dan Chrome Windows.
- * Mengembalikan fungsi untuk menghentikan pemindaian.
- */
-export function startQrScan(video: HTMLVideoElement, onCode: (text: string) => void, onEngine?: (name: string) => void) {
-  let stop = false, raf = 0, last = 0;
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  (async () => {
-    let native: any = null;
-    const BD = (window as any).BarcodeDetector;
-    if (BD) {
-      try { if ((await BD.getSupportedFormats?.())?.includes('qr_code')) native = new BD({ formats: ['qr_code'] }); } catch { native = null; }
-    }
-    const jsQR = native ? null : (await import('jsqr')).default;
-    onEngine?.(native ? 'BarcodeDetector' : 'jsQR');
-    const tick = async (t: number) => {
-      if (stop) return;
-      if (t - last > 160 && video.readyState >= 2 && video.videoWidth) {
-        last = t;
-        try {
-          if (native) {
-            const r = await native.detect(video);
-            if (r.length && r[0].rawValue) { stop = true; return onCode(String(r[0].rawValue)); }
-          } else if (jsQR) {
-            const s = Math.min(1, 720 / video.videoWidth);
-            canvas.width = Math.round(video.videoWidth * s); canvas.height = Math.round(video.videoHeight * s);
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const r = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
-            if (r?.data) { stop = true; return onCode(r.data); }
-          }
-        } catch { /* frame dilewati */ }
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-  })();
-  return () => { stop = true; cancelAnimationFrame(raf); };
-}
-
-/** Membaca QR dari file gambar (untuk perangkat tanpa kamera / kamera gagal). */
-export async function decodeQrFromFile(f: File): Promise<string | null> {
-  const url = URL.createObjectURL(f);
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
-    const s = Math.min(1, 1280 / img.width), c = document.createElement('canvas');
-    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-    const ctx = c.getContext('2d', { willReadFrequently: true })!;
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    const d = ctx.getImageData(0, 0, c.width, c.height);
-    const jsQR = (await import('jsqr')).default;
-    return jsQR(d.data, d.width, d.height, { inversionAttempts: 'attemptBoth' })?.data || null;
-  } finally { URL.revokeObjectURL(url); }
-}
+/* Pemindai barcode/QR ada di ./barcode.ts (multi-format). */
 
 /* ======================= WAJAH ======================= */
 let detectorP: Promise<any> | null = null;

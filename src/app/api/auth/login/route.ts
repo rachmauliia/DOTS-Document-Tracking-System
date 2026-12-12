@@ -4,11 +4,17 @@ import { query } from '../../../../server/db';
 import { maskHp } from '../../../../server/auth';
 import { startOtp } from '../../../../server/otp';
 import { clientIp, hit, reset } from '../../../../server/rateLimit';
+import { LOGIN_PROVIDERS } from '../../../../lib/shared';
 
 const DUMMY_HASH = '$2a$10$7EqJtq98hPqEX7fNZaFWoOa5pU1m0m3Z1f2xqkq3F0w1YgKQ4m3uW';
 
 export const POST = (req: Request) => handle(async () => {
-  const b = await body<{ tipe: string; user: string; pass: string }>(req);
+  const b = await body<{ tipe?: string; metode?: string; user: string; pass: string }>(req);
+  // Tombol "Sign in with <provider>" = karyawan organik (TKO); form Username/Password di halaman awal = non-organik (TKNO).
+  // Kredensial SELALU diverifikasi terhadap database DOTS (bcrypt). Belum ada federasi SSO ke sistem provider.
+  const metode = b.metode == null || b.metode === '' ? '' : String(b.metode);
+  if (metode && !(LOGIN_PROVIDERS as readonly string[]).includes(metode)) return Response.json({ error: 'Metode masuk tidak dikenal.' }, { status: 400 });
+  const tipe = metode ? 'TKO' : (b.tipe === 'TKO' || b.tipe === 'TKNO' ? b.tipe : 'TKNO');
   const user = String(b.user || '').trim().toLowerCase().slice(0, 64);
   const pass = String(b.pass || '').slice(0, 200);
   const err = (error: string, status = 400) => Response.json({ error }, { status });
@@ -27,7 +33,9 @@ export const POST = (req: Request) => handle(async () => {
     if (!f.ok) return err('Akun terkunci sementara setelah 3× gagal login. Coba lagi dalam ' + f.retryAfter + ' detik atau hubungi IT Support ext. 1234.', 429);
     return err('Username atau password salah.', 401);
   }
-  if (u.status !== b.tipe) return err('Akun ini terdaftar sebagai ' + u.status + '. Pilih tipe akun yang sesuai.');
+  if (u.status !== tipe) return err(u.status === 'TKO'
+    ? 'Akun karyawan organik (TKO): masuk melalui salah satu tombol "Sign in with …".'
+    : 'Akun non-organik (TKNO): masuk melalui form Username & Password di halaman awal.');
   reset(lockKey);
 
   const o = await startOtp(u.id);

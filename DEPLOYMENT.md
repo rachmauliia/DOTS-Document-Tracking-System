@@ -26,18 +26,30 @@ Tidak ada perubahan skema. Tidak perlu migrasi baru. `supabase/migrations/202612
 3. Setelah mengubah env, **Redeploy**.
 
 ## 4. Smoke test production
-1. Buka `/login` → isi username & password → pop-up bar hijau muncul dengan nomor 6 digit dan countdown 60.
-2. Tunggu countdown habis → nomor berganti sendiri tanpa refresh.
-3. Ketik nomor lama → ditolak "kedaluwarsa". Ketik nomor terbaru → masuk Dashboard.
-4. Dashboard (Admin, bila >3 dokumen terlambat): tombol "Lihat semua (n)" ada di footer dalam card "Perlu Tindak Lanjut".
-5. Vercel → Project → Logs: tidak ada error 500 dari `/api/auth/*`.
+1. Buka `/login` → kartu ringkas "Sign in" dengan 4 tombol **Sign in with …** (untuk akun TKO) dan form Username/Password (akun TKNO).
+2. Klik **Sign in with PISMART/Identik** → layar penyedia (judul, kotak info, Username, Password, ← Back). Login dengan akun TKO.
+3. Pop-up pill putih muncul di atas kartu dengan nomor 6 digit + hitung mundur 60 → nomor berganti sendiri tanpa refresh.
+   Nomor lama ditolak "kedaluwarsa"; nomor terbaru → Dashboard.
+4. Dashboard (Admin): filter Periode/Tampilan/Jenis aktivitas/Status, tooltip saat hover, klik batang → daftar detail.
+5. Lonceng notifikasi → dropdown (bukan pindah halaman). Klik item → detail dokumen, badge berkurang. "Lihat Semua Notifikasi" → `/notifikasi`.
+6. Registrasi → Tambah Dokumen → **Scan Barcode / QR** → izinkan kamera → arahkan ke stiker. Tutup modal → lampu kamera mati.
+7. Handover (Kurir): tidak ada tombol Scan QR; tombol aksi seragam.
+8. DevTools Console di semua halaman: 0 error. Vercel → Logs: tidak ada error 500.
 
-## 5. Cek Security Headers (target Grade A)
-1. Buka https://securityheaders.com → masukkan `https://<domain-production>/login` (centang *Follow redirects*).
-2. Header yang harus muncul: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`,
-   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`.
-3. Alternatif: `curl -sI https://<domain-production>/login`.
-4. Catatan: bila Vercel Deployment Protection aktif, pemindai mendapat halaman login Vercel (bukan DOTS); uji di domain production publik.
+## 5. Cek Security Headers (target Grade A) — WAJIB dilakukan di URL production
+Hasil uji lokal (build produksi, lihat REVISI_REPORT.md) menunjukkan semua header terpasang, tetapi **grade resmi hanya sah
+bila dipindai di domain production**:
+1. https://securityheaders.com → `https://<domain-production>/login`, centang *Follow redirects* → target **A** (A+ butuh
+   CSP tanpa `'unsafe-inline'` sama sekali; DOTS memakai `style-src-attr 'unsafe-inline'` untuk atribut `style=""` React).
+2. Header yang harus muncul: `Strict-Transport-Security`, `Content-Security-Policy` (ber-nonce), `X-Frame-Options: DENY`,
+   `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`,
+   `Cross-Origin-Resource-Policy`, dan `Cache-Control: private, no-store…` di halaman HTML / `no-store` di `/api/*`.
+3. Redirect HTTP→HTTPS: `curl -sI http://<domain-production>/login` → harus `308` ke `https://` (dilakukan Vercel).
+4. Cookie: setelah login, DevTools → Application → Cookies → `dots_session` harus **Secure, HttpOnly, SameSite=Lax**
+   (Secure aktif otomatis karena variabel `VERCEL` ada).
+5. Tidak ada header yang membocorkan teknologi: `X-Powered-By` dimatikan (`poweredByHeader:false`). Header `server: Vercel`
+   dan `x-vercel-id` berasal dari platform dan tidak memengaruhi grade.
+6. Bila Vercel Deployment Protection aktif, pemindai mendapat halaman login Vercel (bukan DOTS); uji di domain production publik.
 
 ## 6. Rate limit (disarankan)
 Pembatas percobaan di aplikasi berbasis memori (per instance serverless). Tambahkan aturan **Vercel Firewall → Rate Limiting**
@@ -47,7 +59,11 @@ untuk path `/api/auth/*` (mis. 30 request/menit per IP).
 ```bash
 npm install
 npm run db:setup          # migrasi + seed ke DATABASE_URL lokal
-npm run build && npm start
+npm run lint              # ESLint (0 error, 0 warning)
+npm run build && SHOW_DEMO_LOGIN=true npm start
 npm run test:verification # 13 tes unit nomor verifikasi
+BASE_URL=http://localhost:3000 npm run test:browser   # 148 uji E2E Playwright (butuh Chromium + ffmpeg untuk uji kamera)
 ```
-Uji browser: lihat komentar di `tests/browser-login.cjs` (butuh Playwright, server di port 3100, `SHOW_DEMO_LOGIN=true`).
+Suite E2E (`tests/e2e/`): `login`, `notif`, `handover`, `scanner`, `camera`, `charts`, `crawl`. Bisa dijalankan sebagian:
+`node tests/e2e/run-all.cjs scanner charts`. Uji memakai data seed (jalankan `npm run db:seed` dulu) dan mengubah status
+"dibaca" notifikasi. Screenshot disimpan di `test-screenshots/e2e/` (ubah dengan `SHOTS=`).

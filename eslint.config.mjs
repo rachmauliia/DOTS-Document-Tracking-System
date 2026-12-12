@@ -15,5 +15,7 @@ const config = [
       '@next/next/no-img-element': 'off', // bukti foto adalah data URL, bukan file statis
     },
   },
+  // Skrip uji Playwright berjalan langsung di Node (CommonJS).
+  { files: ['tests/**/*.cjs', 'scripts/**/*.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
 ];
 export default config;

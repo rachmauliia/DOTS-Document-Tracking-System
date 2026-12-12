@@ -5,44 +5,90 @@ import { ic } from '../lib/icons';
 import { useDots, type ReviewOpts } from './ctx';
 import { Badge, Conf, Steps } from './ui';
 import { ACT, ALASAN, canDo, fmt, isSec, nextDocId, resolveId } from '../lib/shared';
-import { camErr, decodeQrFromFile, faceMsg, openStream, shrink, startFaceScan, startQrScan, stopStream, type FaceState } from './camera';
+import { camErr, faceMsg, openStream, shrink, startFaceScan, stopStream, type FaceState } from './camera';
+import { codeFromScan, decodeImageFile, formatLabel, startBarcodeScan, type ScanHit } from './barcode';
 
 /* ---------- kamera ---------- */
 export { camErr };
 
-/** Kamera pemindai QR yang benar-benar membaca isi QR (BarcodeDetector atau jsQR). */
-export function QrCamera({ onCode, caption }: { onCode: (text: string) => string | null | void; caption?: string }) {
+type ScanSt = { k: 'starting' } | { k: 'scanning'; engine: string } | { k: 'error'; msg: string; retry: boolean } | { k: 'pick'; hits: ScanHit[] } | { k: 'ok'; hit: ScanHit };
+
+/**
+ * Kamera pemindai barcode multi-format (QR, Data Matrix, Code 128/39/93, EAN-13/8, UPC-A/E, ITF, Codabar, PDF417, Aztec).
+ * onCode mengembalikan pesan masalah (mis. format kode tidak valid) atau null bila diterima.
+ * Kamera dimatikan saat komponen dilepas (modal ditutup), saat kode diterima, dan saat tab disembunyikan.
+ */
+export function BarcodeCamera({ onCode }: { onCode: (hit: ScanHit) => string | null | void }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [err, setErr] = useState(''), [cap, setCap] = useState(caption || 'Arahkan kamera ke QR Code pada stiker dokumen.');
+  const [st, setSt] = useState<ScanSt>({ k: 'starting' });
+  const [warn, setWarn] = useState('');
   const [round, setRound] = useState(0);
+  const live = st.k === 'starting' || st.k === 'scanning';
+
+  const accept = (hit: ScanHit) => {
+    const problem = onCode(hit);
+    if (problem) { setWarn(problem); return false; }
+    try { navigator.vibrate?.(60); } catch { /* tidak didukung */ }
+    setWarn(''); setSt({ k: 'ok', hit }); return true;
+  };
+
   useEffect(() => {
+    if (!live) return;
     let dead = false, s: MediaStream | null = null, stopScan: (() => void) | null = null, retry: any = null;
+    const fail = (e: any) => {
+      if (dead) return;
+      stopScan?.(); stopStream(s); s = null;
+      const name = e?.name;
+      setSt({ k: 'error', msg: name === 'NotReadableError' || name === 'TrackStartError'
+        ? 'Kamera sedang dipakai aplikasi atau tab lain. Tutup aplikasi tersebut (mis. Zoom/Teams/tab lain), lalu tekan Coba lagi.'
+        : name === 'Ended' ? 'Kamera terputus. Sambungkan kembali kamera lalu tekan Coba lagi.' : camErr(e),
+        retry: name !== 'NoApi' });
+    };
+    const hide = () => { if (document.hidden) { dead = true; stopScan?.(); stopStream(s); s = null; setSt({ k: 'error', msg: 'Pemindaian dijeda karena tab tidak aktif.', retry: true }); } };
+    document.addEventListener('visibilitychange', hide);
     (async () => {
       try {
         s = await openStream('environment');
         if (dead) return stopStream(s);
+        s.getVideoTracks()[0]?.addEventListener('ended', () => fail({ name: 'Ended' }));
         const v = video.current!; v.srcObject = s; await v.play();
-        stopScan = startQrScan(v, text => {
-          const problem = onCode(text.trim());
-          if (problem) { setErr(problem); retry = setTimeout(() => !dead && setRound(r => r + 1), 1500); } // pindai ulang
-        });
-      } catch (e) { stopStream(s); setErr(camErr(e)); }
+        stopScan = startBarcodeScan(v, hits => {
+          if (dead) return;
+          if (hits.length > 1) { stopStream(s); s = null; setSt({ k: 'pick', hits }); return; }
+          if (accept(hits[0])) { stopStream(s); s = null; return; }
+          retry = setTimeout(() => !dead && setRound(r => r + 1), 1800); // kode ditolak → pindai ulang
+        }, engine => !dead && setSt({ k: 'scanning', engine }));
+      } catch (e) { fail(e); }
     })();
-    return () => { dead = true; clearTimeout(retry); stopScan?.(); stopStream(s); };
-  }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { dead = true; clearTimeout(retry); document.removeEventListener('visibilitychange', hide); stopScan?.(); stopStream(s); };
+  }, [round, live]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const restart = () => { setWarn(''); setSt({ k: 'starting' }); setRound(r => r + 1); };
   const fromFile = async (inp: HTMLInputElement) => {
     const f = inp.files?.[0]; inp.value = ''; if (!f) return;
-    const t = await decodeQrFromFile(f).catch(() => null);
-    if (!t) return setErr('QR Code tidak terbaca dari gambar. Pastikan gambar jelas dan tidak buram.');
-    const problem = onCode(t.trim()); if (problem) setErr(problem);
+    if (!/^image\//.test(f.type)) return setWarn('File harus berupa gambar (JPG, PNG, atau WEBP).');
+    setWarn('Membaca gambar…');
+    let hits: ScanHit[];
+    try { hits = await decodeImageFile(f); } catch { return setWarn('Modul pembaca barcode gagal dimuat atau gambar rusak. Muat ulang halaman lalu coba lagi.'); }
+    if (!hits.length) return setWarn('Tidak ada barcode/QR yang dikenali pada gambar. Pastikan kode terlihat utuh, fokus, dan cukup terang.');
+    if (hits.length > 1) { setWarn(''); return setSt({ k: 'pick', hits }); }
+    accept(hits[0]);
   };
-  return <>
-    <div className="cam sc"><video ref={video} playsInline muted /><div className="frm"><i /><i /><i /><i /></div><div className="sl" /><div className="cap">{err ? 'Pindai ulang...' : cap}</div></div>
-    {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
-    <div className="acts" style={{ marginTop: 8 }}>
+
+  return <div className="bsc">
+    {live ? <div className="cam sc"><video ref={video} playsInline muted aria-label="Pratinjau kamera" /><div className="frm"><i /><i /><i /><i /></div><div className="sl" />
+      <div className="cap" role="status">{st.k === 'starting' ? 'Meminta izin & membuka kamera…' : warn ? 'Kode ditolak, memindai ulang…' : 'Arahkan kamera ke barcode atau QR. Terbaca otomatis.'}</div></div> : null}
+    {st.k === 'error' ? <div className="bsc-e" role="alert">{ic('camera')}<div><b>Kamera tidak dapat digunakan</b><p>{st.msg}</p>
+      {st.retry ? <button type="button" className="btn o sm" onClick={restart}>{ic('refresh')}Coba lagi</button> : null}</div></div> : null}
+    {st.k === 'pick' ? <div className="bsc-p"><b>{st.hits.length} kode terdeteksi. Pilih yang akan dipakai:</b>
+      {st.hits.map(h => <button type="button" key={h.text} className="bsc-h" onClick={() => accept(h)}><span className="b gray">{formatLabel(h.format)}</span><span className="mono">{h.text.length > 60 ? h.text.slice(0, 60) + '…' : h.text}</span></button>)}
+      <button type="button" className="lnk" onClick={restart}>Pindai ulang</button></div> : null}
+    {st.k === 'ok' ? <div className="bsc-ok" role="status">{ic('check')}<span>{formatLabel(st.hit.format)} terbaca</span></div> : null}
+    {warn ? <div className={warn.endsWith('…') ? 'hint' : 'err'} style={{ marginTop: 8 }} role={warn.endsWith('…') ? 'status' : 'alert'}>{warn}</div> : null}
+    {st.k !== 'ok' ? <div className="acts" style={{ marginTop: 8 }}>
       <label className="btn o sm">{ic('upload')}Baca dari gambar<input type="file" accept="image/*" hidden onChange={e => fromFile(e.target)} /></label>
-    </div>
-  </>;
+    </div> : null}
+  </div>;
 }
 
 /** Kamera scan wajah: foto hanya diambil otomatis bila wajah benar-benar terdeteksi. */
@@ -128,14 +174,15 @@ export function DetailModal({ id }: { id: string }) {
   );
 }
 
-/* ---------- bukti penyerahan (scan wajah untuk Rahasia + foto dokumen + verifikasi QR) ---------- */
+/* ---------- bukti penyerahan (scan wajah untuk Rahasia + foto dokumen) ----------
+   Pemindaian QR tidak lagi dilakukan di sisi kurir; QR hanya dipakai saat Registrasi. */
 export function EvidenceModal({ id }: { id: string }) {
   const { getDoc, ev, setEv, closeModal, openModal, askReview, api, refresh, toast } = useDots();
   const d = getDoc(id);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
 
-  // kamera biasa hanya untuk foto dokumen (wajah & QR punya komponen sendiri)
+  // kamera biasa hanya untuk foto dokumen (wajah punya komponen sendiri)
   useEffect(() => {
     if (ev.cam !== 'foto') return;
     let dead = false;
@@ -154,7 +201,7 @@ export function EvidenceModal({ id }: { id: string }) {
 
   if (!d) return null;
   const sec = isSec(d);
-  const camOpen = (k: 'foto' | 'wajah' | 'qr') => setEv(x => ({ ...x, cam: k, err: { ...x.err, [k]: '' } }));
+  const camOpen = (k: 'foto' | 'wajah') => setEv(x => ({ ...x, cam: k, err: { ...x.err, [k]: '' } }));
   const camClose = () => setEv(x => ({ ...x, cam: null }));
   const shot = () => {
     const v = video.current;
@@ -172,13 +219,7 @@ export function EvidenceModal({ id }: { id: string }) {
     img.onerror = () => bad('Gambar tidak dapat dibaca.');
     img.src = u;
   };
-  const clear = (k: 'foto' | 'wajah' | 'qr') => setEv(x => ({ ...x, [k]: null }));
-  const qrOk = (code: string) => { const c = code.toUpperCase(); return c === d.id || (!!d.qr && c === d.qr.toUpperCase()); };
-  const onQr = (code: string) => {
-    if (!qrOk(code)) return 'QR terbaca "' + code.slice(0, 40) + '" tidak cocok dengan dokumen ' + d.id + '. Pastikan dokumen yang diserahkan benar.';
-    setEv(x => ({ ...x, qr: code.toUpperCase(), cam: null, err: { ...x.err, qr: '' } }));
-    return null;
-  };
+  const clear = (k: 'foto' | 'wajah') => setEv(x => ({ ...x, [k]: null }));
   const review = () => {
     const err: Record<string, string> = {};
     if (sec && !ev.wajah) err.wajah = 'Scan wajah wajib dilakukan sampai wajah terdeteksi.';
@@ -189,13 +230,12 @@ export function EvidenceModal({ id }: { id: string }) {
     askReview({
       title: 'Periksa kembali bukti', desc: 'Pastikan bukti sudah benar.',
       rows: [['ID Dokumen', <b key="v" className="id">{d.id}</b>], ['Dokumen', d.nama], ['Penerima', d.penerima],
-        ['QR dokumen', ev.qr ? <span className="okt">{ic('check')} Cocok ({ev.qr})</span> : 'Tidak dipindai'],
         ...(sec ? [['Scan wajah', im(ev.wajah!)] as [React.ReactNode, React.ReactNode]] : []), ['Foto Dokumen', im(ev.foto!)]],
       okLabel: 'Konfirmasi penyerahan',
       backFn: () => openModal(<EvidenceModal id={id} />),
       okFn: async () => {
         try {
-          await api('POST', `/api/docs/${id}/action`, { type: 'deliver', foto: ev.foto, wajah: sec ? ev.wajah : null, qr: ev.qr || null });
+          await api('POST', `/api/docs/${id}/action`, { type: 'deliver', foto: ev.foto, wajah: sec ? ev.wajah : null });
           closeModal(); await refresh(); toast(ACT.deliver.t + ' berhasil untuk ' + id + '.');
         } catch (e: any) { toast(e.message, 'err'); }
       },
@@ -216,16 +256,6 @@ export function EvidenceModal({ id }: { id: string }) {
           <div className="acts" style={{ marginTop: 8 }}><button className="btn o sm" onClick={() => { clear('wajah'); camOpen('wajah'); }}>Ulangi</button></div></>
           : <div className="acts" style={{ marginTop: 8 }}><button className="btn o sm" onClick={() => camOpen('wajah')}>{ic('camera')}Mulai Scan Wajah</button></div>}
       {ev.err.wajah && <div className="err">{ev.err.wajah}</div>}
-    </div>
-  );
-  const qrBlk = (
-    <div className="ebk"><b>Verifikasi QR Dokumen <span className="hint">(disarankan)</span></b>
-      <p className="hint">Pindai QR pada stiker dokumen untuk memastikan dokumen fisik yang diserahkan adalah {d.id}.</p>
-      {ev.cam === 'qr' ? <>
-        <QrCamera onCode={onQr} caption={'Arahkan ke QR dokumen ' + d.id} />
-        <div className="acts" style={{ marginTop: 8 }}><button className="btn o sm" onClick={camClose}>Batal</button></div></>
-        : ev.qr ? <div className="okt" style={{ marginTop: 6 }}>{ic('check')} QR cocok: {ev.qr} <button className="lnk" onClick={() => clear('qr')}>Ulangi</button></div>
-          : <div className="acts" style={{ marginTop: 8 }}><button className="btn o sm" onClick={() => camOpen('qr')}>{ic('qr')}Scan QR Dokumen</button></div>}
     </div>
   );
   const fotoBlk = (
@@ -250,7 +280,6 @@ export function EvidenceModal({ id }: { id: string }) {
       <div className={`note ${sec ? 'r' : ''}`}>{ic(sec ? 'lock' : 'info')}<span>{sec ? 'Rahasia: wajib scan wajah & foto dokumen.' : 'Umum: cukup foto dokumen.'}</span></div>
       {sec && wajahBlk}
       {fotoBlk}
-      {qrBlk}
       <div className="acts"><button className="btn o" onClick={closeModal}>Batal</button><button className="btn" onClick={review}>Pratinjau Data{ic('arrow')}</button></div>
     </div></div>
   );
@@ -316,31 +345,33 @@ export function KurirModal({ id }: { id: string }) {
   );
 }
 
-/* ---------- pemindai QR (registrasi) ---------- */
+/* ---------- pemindai barcode/QR (khusus registrasi) ---------- */
 export function ScanModal({ onUse }: { onUse: (r: { qr: string; nama?: string; tipe?: string }) => void }) {
   const { docs, st, closeModal } = useDots();
   const [step, setStep] = useState<'start' | 'cam' | 'result'>('start');
-  const [res, setRes] = useState<{ id: string; qr: string; ext: boolean; meta: { nama: string; tipe: string } | null } | null>(null);
+  const [res, setRes] = useState<{ id: string; qr: string; raw: string; format: string; ext: boolean; meta: { nama: string; tipe: string } | null } | null>(null);
 
-  const got = (code: string) => {
-    const c = String(code).trim().toUpperCase(), x = resolveId({ metode: 'QR', qr: c }, docs, () => nextDocId(docs.map(d => d.id)));
-    if (x.err) return x.err;
-    setRes({ id: x.id!, qr: c, ext: c !== x.id, meta: st.stikers[c] || null }); setStep('result');
+  const got = (hit: ScanHit) => {
+    const c = codeFromScan(hit.text), x = resolveId({ metode: 'QR', qr: c }, docs, () => nextDocId(docs.map(d => d.id)));
+    if (x.err) return `${formatLabel(hit.format)} terbaca: "${hit.text.slice(0, 60)}${hit.text.length > 60 ? '…' : ''}". ${x.err}`;
+    setRes({ id: x.id!, qr: c, raw: hit.text, format: hit.format, ext: c !== x.id, meta: st.stikers[c] || null });
+    setTimeout(() => setStep('result'), 450); // beri waktu umpan balik "terbaca" terlihat
     return null;
   };
   return (
-    <div className="ov"><div className="mod sm"><div className="mh"><h2>Pemindai QR Code</h2><button className="x" onClick={closeModal} aria-label="Tutup">{ic('x')}</button></div>
+    <div className="ov"><div className="mod sm" role="dialog" aria-modal="true" aria-labelledby="scan-t"><div className="mh"><h2 id="scan-t">Pemindai Barcode / QR</h2><button className="x" onClick={closeModal} aria-label="Tutup">{ic('x')}</button></div>
       {step === 'start' && <>
-        <p className="hint c" style={{ marginTop: 6 }}>Arahkan kamera ke stiker dokumen.</p><div className="qrc">{ic('qr')}</div>
+        <p className="hint c" style={{ marginTop: 6 }}>Arahkan kamera ke barcode atau QR pada stiker dokumen.</p><div className="qrc">{ic('qr')}</div>
         <button className="btn" style={{ width: '100%', padding: 12 }} onClick={() => setStep('cam')}>{ic('camera')}Buka Kamera</button>
-        <div className="note" style={{ marginTop: 14 }}>{ic('info')}<span>Izinkan akses kamera di browser. QR dibaca otomatis.</span></div></>}
+        <div className="note" style={{ marginTop: 14 }}>{ic('info')}<span>Izinkan akses kamera saat diminta browser. Mendukung QR, Data Matrix, Aztec, PDF417, Code 128, Code 39, EAN-13, EAN-8, UPC-A, ITF, dan Codabar (Code 93 & UPC-E pada browser dengan pemindai bawaan, mis. Chrome Android).</span></div></>}
       {step === 'cam' && <>
-        <QrCamera onCode={got} />
+        <BarcodeCamera onCode={got} />
         <div className="acts" style={{ marginTop: 12 }}><button className="btn o" onClick={closeModal}>Tutup</button></div></>}
       {step === 'result' && res && <>
-        <div className="okc">{ic('check')}</div><h3 className="c" style={{ fontSize: 18, margin: '0 0 4px' }}>QR Code Berhasil Dipindai</h3>
-        <p className="hint c">{res.meta ? 'Data ditemukan. Lanjut isi form.' : 'ID terbaca. Lanjut isi form.'}</p>
-        <dl className="kv res"><dt>ID Dokumen</dt><dd><b>{res.id}</b></dd>{res.ext && <><dt>Kode QR</dt><dd>{res.qr}</dd></>}
+        <div className="okc">{ic('check')}</div><h3 className="c" style={{ fontSize: 18, margin: '0 0 4px' }}>{formatLabel(res.format)} Berhasil Dipindai</h3>
+        <p className="hint c">{res.meta ? 'Data stiker ditemukan. Lanjut isi form.' : 'Kode terbaca. Lanjut isi form.'}</p>
+        <dl className="kv res"><dt>ID Dokumen</dt><dd><b>{res.id}</b></dd><dt>Kode</dt><dd className="mono">{res.qr}</dd>
+          {res.raw.toUpperCase() !== res.qr ? <><dt>Isi asli</dt><dd className="mono" style={{ wordBreak: 'break-all' }}>{res.raw}</dd></> : null}
           <dt>Nama Dokumen</dt><dd>{res.meta ? res.meta.nama : '-'}</dd><dt>Jenis Dokumen</dt><dd>{res.meta ? res.meta.tipe : '-'}</dd>
           <dt>Tanggal Registrasi</dt><dd>{new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></dl>
         <button className="btn" style={{ width: '100%', padding: 12 }} onClick={() => { onUse({ qr: res.qr, nama: res.meta?.nama, tipe: res.meta?.tipe }); closeModal(); }}>Gunakan Data Ini</button>

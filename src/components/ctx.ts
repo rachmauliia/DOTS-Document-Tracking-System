@@ -6,7 +6,7 @@ export interface ReviewOpts {
   title: string; desc: string; rows: [ReactNode, ReactNode][];
   okFn: () => void; okLabel?: string; backFn?: () => void;
 }
-export interface EvDraft { foto: string | null; wajah: string | null; qr: string | null; cam: 'foto' | 'wajah' | 'qr' | null; err: Record<string, string> }
+export interface EvDraft { foto: string | null; wajah: string | null; cam: 'foto' | 'wajah' | null; err: Record<string, string> }
 
 export interface DotsCtx {
   st: AppState; me: AppState['me']; docs: Doc[];

@@ -14,7 +14,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const nonce = (await headers()).get('x-nonce') || undefined;
   return (
     <html lang="id" suppressHydrationWarning>
-      <head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInit }} /></head>
+      {/* suppressHydrationWarning: browser menyembunyikan atribut nonce setelah dimuat (nonce hiding, fitur keamanan),
+          sehingga React melihat nonce="" di klien vs nilai asli di server. Ini bukan selisih konten. */}
+      <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInit }} /></head>
       <body>{children}</body>
     </html>
   );

@@ -32,7 +32,8 @@ export function Prog({ d }: { d: Doc }) {
 export function RowBtns({ d, types }: { d: Doc; types: string[] }) {
   const { can, act } = useDots();
   return <>{types.filter(t => can(t, d)).map(t => (
-    <button key={t} className="btn sm" onClick={e => { e.stopPropagation(); act(t, d.id); }}>{ACT[t].btn}</button>
+    <button key={t} type="button" className={`rbtn ${ACT[t].v}`} title={ACT[t].t + ' – ' + d.id} aria-label={ACT[t].t + ' ' + d.id}
+      onClick={e => { e.stopPropagation(); act(t, d.id); }}>{ic(ACT[t].ic)}<span>{ACT[t].btn}</span></button>
   ))}</>;
 }
 /* tombol Edit / Hapus di daftar registrasi */
@@ -101,7 +102,7 @@ export function DocsView({ D, btns, crud, pg, setPg }: { D: Doc[]; btns?: ((d: D
   const pc = Math.ceil(n / ps), page = Math.min(Math.max(1, pg), pc), L = D.slice((page - 1) * ps, page * ps);
   const act = (d: Doc) => (
     <div className="ra">{btns?.(d)}{crud && <RegActions d={d} />}
-      <button className="ia" title="Detail" onClick={e => { e.stopPropagation(); openDetail(d.id); }}>{ic('eye')}</button></div>
+      <button type="button" className="ia" title="Lihat detail" aria-label={'Lihat detail ' + d.id} onClick={e => { e.stopPropagation(); openDetail(d.id); }}>{ic('eye')}</button></div>
   );
   let h: ReactNode;
   if (view === 'card') h = <DocCards docs={L} btns={crud ? (d => <RegActions d={d} />) : btns || undefined} />;

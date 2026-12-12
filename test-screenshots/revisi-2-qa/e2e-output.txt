@@ -1,0 +1,170 @@
+
+# Login, penyedia, dan pop-up nomor verifikasi
+  PASS desktop: deskripsi login ≤2 kalimat & menyebut PT Pupuk Kujang ("Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang.")
+  PASS desktop: 4 tombol "Sign in with …"
+  PASS desktop: lebar kartu ringkas (420px ≤ 420)
+  PASS layar penyedia ESS/MSS/SAP: judul, info, tombol Back
+  PASS layar penyedia PISMART/Identik: judul, info, tombol Back
+  PASS akun TKNO ditolak di layar penyedia (bukan simulasi: dicek server)
+  PASS password salah ditolak server
+  PASS layar penyedia DOF: judul, info, tombol Back
+  PASS layar penyedia DEMPLON: judul, info, tombol Back
+  PASS akun TKO di form utama diarahkan ke tombol penyedia
+  PASS desktop: nomor verifikasi 6 digit tampil di pop-up
+  PASS desktop: pop-up tidak menutupi form & di dalam layar
+  PASS desktop: pop-up berbentuk pill
+  PASS hitung mundur berjalan (60s → 58s)
+  PASS nomor berganti otomatis tanpa reload (266363 → 775683)
+  PASS nomor lama ditolak server
+  PASS nomor yang berlaku → masuk dashboard
+  PASS tablet: deskripsi login ≤2 kalimat & menyebut PT Pupuk Kujang ("Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang.")
+  PASS tablet: 4 tombol "Sign in with …"
+  PASS tablet: lebar kartu ringkas (420px ≤ 420)
+  PASS tablet: nomor verifikasi 6 digit tampil di pop-up
+  PASS tablet: pop-up tidak menutupi form & di dalam layar
+  PASS tablet: pop-up berbentuk pill
+  PASS mobile: deskripsi login ≤2 kalimat & menyebut PT Pupuk Kujang ("Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang.")
+  PASS mobile: 4 tombol "Sign in with …"
+  PASS mobile: lebar kartu ringkas (366px ≤ 420)
+  PASS mobile: nomor verifikasi 6 digit tampil di pop-up
+  PASS mobile: pop-up tidak menutupi form & di dalam layar
+  PASS mobile: pop-up berbentuk pill
+
+# Dropdown notifikasi
+  PASS rina.marlina: klik lonceng membuka dropdown, tidak pindah halaman
+  PASS rina.marlina: dropdown tidak terpotong viewport
+  PASS rina.marlina: 6 notifikasi terbaru
+  PASS rina.marlina: tidak ada item ganda (key unik per id)
+  PASS rina.marlina: klik di luar menutup
+  PASS rina.marlina: Escape menutup
+  PASS rina.marlina: tombol tutup menutup
+  PASS rina.marlina: klik notifikasi membuka detail dokumen terkait
+  PASS rina.marlina: jumlah belum dibaca turun (8 → 7)
+  PASS rina.marlina: status dibaca tersimpan di database
+  PASS rina.marlina: "Lihat Semua Notifikasi" → /notifikasi
+  PASS eko.prabowo: klik lonceng membuka dropdown, tidak pindah halaman
+  PASS eko.prabowo: dropdown tidak terpotong viewport
+  PASS eko.prabowo: 6 notifikasi terbaru
+  PASS eko.prabowo: tidak ada item ganda (key unik per id)
+  PASS eko.prabowo: klik di luar menutup
+  PASS eko.prabowo: Escape menutup
+  PASS eko.prabowo: tombol tutup menutup
+  PASS eko.prabowo: klik notifikasi membuka detail dokumen terkait
+  PASS eko.prabowo: jumlah belum dibaca turun (4 → 3)
+  PASS eko.prabowo: status dibaca tersimpan di database
+  PASS eko.prabowo: "Lihat Semua Notifikasi" → /notifikasi
+
+# Handover: tombol konsisten & tanpa Scan QR di sisi kurir
+  PASS 1440: halaman Handover kurir tanpa tombol Scan QR
+  PASS 1440 Table: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1440 Table: lebar tombol aksi sama (184px)
+  PASS 1440 List: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1440 Cards: 4 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1440: modal Bukti Penyerahan tanpa Scan QR, alur foto/wajah tetap
+  PASS 1024: halaman Handover kurir tanpa tombol Scan QR
+  PASS 1024 Table: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1024 List: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1024 Cards: 4 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1024: modal Bukti Penyerahan tanpa Scan QR, alur foto/wajah tetap
+  PASS 390: halaman Handover kurir tanpa tombol Scan QR
+  PASS 390 Table: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 390 List: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 390 Cards: 4 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 390: modal Bukti Penyerahan tanpa Scan QR, alur foto/wajah tetap
+
+# Pemindai barcode multi-format (Registrasi)
+  PASS tanpa kamera: pesan jelas + tombol Coba lagi + opsi baca dari gambar
+  PASS aztec-rot90.jpg: terbaca DOTS-AZ-0101 (2066 ms)
+  PASS aztec.jpg: terbaca DOTS-AZ-0101 (1975 ms)
+  PASS codabar-rot90.jpg: terbaca A40156B (3337 ms)
+  PASS codabar.jpg: terbaca A40156B (3353 ms)
+  PASS code128-rot90.jpg: terbaca KJG-REG-2026 (3948 ms)
+  PASS code128.jpg: terbaca KJG-REG-2026 (2964 ms)
+  PASS code39-rot90.jpg: terbaca DOC12345L (2597 ms)
+  PASS code39.jpg: terbaca DOC12345L (1863 ms)
+  INFO code93-rot90.jpg: tidak terbaca (keterbatasan ZXing-js, didukung BarcodeDetector bawaan Chrome Android/macOS)
+  INFO code93.jpg: tidak terbaca (keterbatasan ZXing-js, didukung BarcodeDetector bawaan Chrome Android/macOS)
+  PASS datamatrix-rot90.jpg: terbaca DOTS-DM-0101 (2112 ms)
+  PASS datamatrix.jpg: terbaca DOTS-DM-0101 (2035 ms)
+  PASS ean13-rot90.jpg: terbaca 8991234567891 (2382 ms)
+  PASS ean13.jpg: terbaca 8991234567891 (1382 ms)
+  PASS ean8-rot90.jpg: terbaca 12345670 (2003 ms)
+  PASS ean8.jpg: terbaca 12345670 (1213 ms)
+  PASS itf-rot90.jpg: terbaca 12345678 (2053 ms)
+  PASS itf.jpg: terbaca 12345678 (1338 ms)
+  PASS nocode.jpg: gambar tanpa kode → pesan "tidak dikenali" (5244 ms)
+  PASS pdf417-rot90.jpg: terbaca DOTS-PDF-0101 (2688 ms)
+  PASS pdf417.jpg: terbaca DOTS-PDF-0101 (1988 ms)
+  PASS qr-url.jpg: terbaca DOTS-STK-0777 (2399 ms)
+  PASS two-qr-rotated.jpg: 2 QR miring dalam satu foto → keduanya terdeteksi, pengguna memilih (904 ms)
+  PASS kode terpilih otomatis mengisi form registrasi
+  PASS upca-rot90.jpg: terbaca 012345678905 (2320 ms)
+  PASS upca.jpg: terbaca 012345678905 (1447 ms)
+  INFO upce-rot90.jpg: tidak terbaca (keterbatasan ZXing-js, didukung BarcodeDetector bawaan Chrome Android/macOS)
+  INFO upce.jpg: tidak terbaca (keterbatasan ZXing-js, didukung BarcodeDetector bawaan Chrome Android/macOS)
+
+# Kamera langsung (kamera palsu Chromium)
+  PASS kamera: two-qr-rotated.jpg terbaca langsung dari video (952 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (two-qr-rotated.jpg)
+  PASS kamera: code128-rot90.jpg terbaca langsung dari video (3173 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (code128-rot90.jpg)
+  PASS kamera: ean13.jpg terbaca langsung dari video (1932 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (ean13.jpg)
+  PASS kamera: menutup modal menghentikan kamera
+
+# Grafik dashboard interaktif
+  PASS 1440: default 7 hari → 7 batang
+  PASS 1440: tooltip saat hover
+  PASS 1440: klik batang → detail 1 aktivitas sesuai data
+  PASS 1440: klik item detail membuka dokumen
+  PASS 1440: 30 hari → 30 batang
+  PASS 1440: mingguan → 5 batang
+  PASS 1440: 90 hari → 13 minggu
+  PASS 1440: toggle legenda (38 → 24)
+  PASS 1440: filter jenis aktivitas
+  PASS 1440: filter status dokumen (Selesai → 15)
+  PASS 1440: klik komposisi → detail jenis
+  PASS 1440: rentang kosong → empty state (tanpa data dummy)
+  PASS 1440: reset filter
+  PASS 1440: dapat dioperasikan keyboard
+  PASS 1440: responsif tanpa scroll horizontal
+  PASS 820: default 7 hari → 7 batang
+  PASS 820: tooltip saat hover
+  PASS 820: klik batang → detail 1 aktivitas sesuai data
+  PASS 820: klik item detail membuka dokumen
+  PASS 820: 30 hari → 30 batang
+  PASS 820: mingguan → 5 batang
+  PASS 820: 90 hari → 13 minggu
+  PASS 820: toggle legenda (38 → 24)
+  PASS 820: filter jenis aktivitas
+  PASS 820: filter status dokumen (Selesai → 15)
+  PASS 820: klik komposisi → detail jenis
+  PASS 820: rentang kosong → empty state (tanpa data dummy)
+  PASS 820: reset filter
+  PASS 820: dapat dioperasikan keyboard
+  PASS 820: responsif tanpa scroll horizontal
+  PASS 390: default 7 hari → 7 batang
+  PASS 390: tooltip saat hover
+  PASS 390: klik batang → detail 1 aktivitas sesuai data
+  PASS 390: klik item detail membuka dokumen
+  PASS 390: 30 hari → 30 batang
+  PASS 390: mingguan → 5 batang
+  PASS 390: 90 hari → 13 minggu
+  PASS 390: toggle legenda (38 → 24)
+  PASS 390: filter jenis aktivitas
+  PASS 390: filter status dokumen (Selesai → 15)
+  PASS 390: klik komposisi → detail jenis
+  PASS 390: rentang kosong → empty state (tanpa data dummy)
+  PASS 390: reset filter
+  PASS 390: dapat dioperasikan keyboard
+  PASS 390: responsif tanpa scroll horizontal
+
+# Konsol bersih di semua halaman (3 peran)
+  PASS rina.marlina: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+  PASS eko.prabowo: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+  PASS agus.prasetyo: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+  PASS maya.putri: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+
+# Konsol selama semua uji: 0 error/warning
+
+HASIL: 148/148 PASS

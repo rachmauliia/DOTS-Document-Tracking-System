@@ -12,12 +12,14 @@ function buildCsp(nonce: string) {
     // 'strict-dynamic': hanya skrip ber-nonce (dari Next.js) + skrip yang dimuat olehnya.
     // 'wasm-unsafe-eval': dibutuhkan WebAssembly deteksi wajah (MediaPipe), BUKAN eval() JavaScript.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''}`,
-    // Elemen <style> hanya boleh dari file sendiri / ber-nonce. 'unsafe-inline' DIBATASI ke atribut
-    // style="" (style-src-attr) karena React merender style={{...}} sebagai atribut; atribut style
-    // tidak bisa menjalankan skrip. Browser lama tanpa dukungan style-src-attr memakai style-src.
-    `style-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-inline'" : ''}`,
-    `style-src-elem 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-inline'" : ''}`,
-    `style-src-attr 'unsafe-inline'`,
+    // PRODUKSI: elemen <style> hanya dari file sendiri / ber-nonce; 'unsafe-inline' DIBATASI ke atribut style=""
+    // (style-src-attr) karena React merender style={{...}} sebagai atribut (atribut style tidak bisa menjalankan skrip).
+    // DEV: Next.js menyisipkan <style> TANPA nonce untuk HMR & overlay error (penyebab 16 error CSP + badge "Issue"
+    // tak bergaya di `npm run dev`). Bila nonce ada di daftar, browser mengabaikan 'unsafe-inline', jadi di dev
+    // nonce tidak dipakai untuk style. Ini hanya berlaku saat NODE_ENV !== 'production'.
+    ...(isDev
+      ? [`style-src 'self' 'unsafe-inline'`]
+      : [`style-src 'self' 'nonce-${nonce}'`, `style-src-elem 'self' 'nonce-${nonce}'`, `style-src-attr 'unsafe-inline'`]),
     `img-src 'self' data: blob:`,
     `media-src 'self' blob:`,
     `font-src 'self' data:`,
@@ -72,7 +74,12 @@ export async function middleware(req: NextRequest) {
   const reqHeaders = new Headers(req.headers);
   reqHeaders.set('x-nonce', nonce);
   reqHeaders.set('Content-Security-Policy', csp); // Next.js membaca nonce dari sini untuk skripnya
-  const withCsp = (res: NextResponse) => { res.headers.set('Content-Security-Policy', csp); return res; };
+  // Halaman HTML berisi data pengguna (atau form login): jangan disimpan cache browser/proxy/CDN.
+  const withCsp = (res: NextResponse) => {
+    res.headers.set('Content-Security-Policy', csp);
+    res.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
+    return res;
+  };
   const go = (to: string) => withCsp(NextResponse.redirect(new URL(to, req.url)));
 
   const role = await roleOf(req);

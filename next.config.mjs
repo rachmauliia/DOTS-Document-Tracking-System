@@ -5,7 +5,7 @@
  * Content-Security-Policy dibuat per-request (pakai nonce) di src/middleware.ts.
  *
  * Catatan Permissions-Policy: camera=(self) SENGAJA diizinkan untuk origin sendiri karena
- * DOTS memakai kamera untuk scan QR, foto bukti, dan scan wajah. Jika diset camera=()
+ * DOTS memakai kamera untuk scan barcode/QR (registrasi), foto bukti, dan scan wajah. Jika diset camera=()
  * seperti saran umum, fitur kamera akan mati total.
  */
 const securityHeaders = [

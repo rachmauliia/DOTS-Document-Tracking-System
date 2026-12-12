@@ -10,7 +10,7 @@ export default function NotifikasiPage() {
   const { st, getDoc, api, refresh, openDetail } = useDots();
   const [nf, setNf] = useState<'all' | 'un'>('all');
   const L = st.notifs, un = L.filter(x => !x.read), rd = L.filter(x => x.read), sh = nf === 'un' ? un : L;
-  const I = (x: Notif) => /diterima|selesai/i.test(x.judul) ? 'check' : /perjalanan|kurir|antar/i.test(x.judul) ? 'truck' : 'doc';
+  const I = (x: Notif) => /belum/i.test(x.judul) ? 'alert' : /diterima|selesai/i.test(x.judul) ? 'check' : /perjalanan|kurir|antar/i.test(x.judul) ? 'truck' : 'doc';
   const mark = async (b: any) => { try { await api('POST', '/api/notifs', b); await refresh(); } catch { /* abaikan */ } };
   const row = (x: Notif) => {
     const d = x.doc ? getDoc(x.doc) : null;

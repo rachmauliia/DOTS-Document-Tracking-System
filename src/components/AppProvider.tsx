@@ -6,7 +6,7 @@ import { ic } from '../lib/icons';
 import { ACT, canDo } from '../lib/shared';
 import type { AppState } from '../lib/types';
 
-const EV0: EvDraft = { foto: null, wajah: null, qr: null, cam: null, err: {} };
+const EV0: EvDraft = { foto: null, wajah: null, cam: null, err: {} };
 
 export default function AppProvider({ initial, children }: { initial: AppState; children: ReactNode }) {
   const [st, setSt] = useState<AppState>(initial);

@@ -3,8 +3,8 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ic } from '../../lib/icons';
 import { useDots } from '../ctx';
-import { Badge, Chead, DocCards, Empty, Ovw, PageHeader, RowBtns, type ScardO } from '../ui';
-import { ActivityPie, TrendChart } from '../charts';
+import { Chead, DocCards, Empty, Ovw, PageHeader, RowBtns, type ScardO } from '../ui';
+import { ActivityPanel } from '../charts';
 import { AC, ST4, eic, evts, fmt, jn, late, needs, pct, stCls } from './dashboardBits';
 import type { Doc } from '../../lib/types';
 
@@ -44,7 +44,6 @@ function StatusCard({ D }: { D: Doc[] }) {
 export default function DashboardPage() {
   const { me, docs: D, act, openDetail } = useDots();
   const router = useRouter();
-  const [cp, setCp] = useState(7);
   const R = me.role, n = D.filter(d => needs(d, me)), hr = new Date().getHours();
   const sal = hr < 11 ? 'pagi' : hr < 15 ? 'siang' : hr < 18 ? 'sore' : 'malam';
   const by = (f: (d: Doc) => boolean) => D.filter(f).length, T = D.length, ev = evts(D).slice(0, 15);
@@ -85,11 +84,7 @@ export default function DashboardPage() {
     body = <>
       <Ovw items={[card('Total Dokumen', T, 'doc', 'main', 'Seluruh dokumen', () => go('/tracking')), card('Dalam Proses', T - done, 'truck', 'prog', 'Belum selesai', () => go('/tracking')),
         card('Selesai', done, 'check', 'ok', 'Sudah diterima', () => go('/tracking', 'Selesai')), card('Perlu Tindak Lanjut', lt.length, 'alert', 'warn', 'Terlambat atau gagal', () => go('/tracking', 'Terlambat'))]} />
-      <div className="pair">
-        <div className="card"><Chead i="report" t="Tren Aktivitas Distribusi" s="Registrasi, penyerahan, dan konfirmasi per tanggal"
-          r={<select className="sel" aria-label="Periode" value={cp} onChange={e => setCp(+e.target.value)}><option value={7}>7 hari terakhir</option><option value={30}>30 hari terakhir</option></select>} /><TrendChart N={cp} /></div>
-        <div className="card"><Chead i="report" t="Komposisi Aktivitas" s="Proporsi pada periode terpilih" /><ActivityPie N={cp} /></div>
-      </div>
+      <ActivityPanel />
       <div className="pair even"><StatusCard D={D} /><div className="card"><Chead i="alert" t="Indikator Penting" s="Hal yang perlu diperhatikan" /><Indicators D={D} /></div></div>
       {todo('Perlu Tindak Lanjut', lt.length + ' dokumen', lt.slice(0, 3), undefined, 'Tidak ada dokumen terlambat', '',
         lt.length > 3 ? <button className="btn o sm" onClick={() => go('/tracking', 'Terlambat')}>Lihat semua ({lt.length})</button> : null)}

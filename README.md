@@ -13,7 +13,7 @@ Versi Next.js (App Router) dari prototipe **DOTS v34**. Tampilan, alur, dan teks
 
 ## Catatan akun dummy (Admin, Kurir, Penerima)
 
-Semua akun: **password `demo123`**; nomor verifikasi tampil di pop-up bar halaman login. ⚠️ **Ganti password semua akun sebelum dipakai publik** (`npm run user:password`). Di halaman login pilih tipe akun (TKO / TKNO) sesuai tabel.
+Semua akun: **password `demo123`**; nomor verifikasi tampil di pop-up bar halaman login. ⚠️ **Ganti password semua akun sebelum dipakai publik** (`npm run user:password`). Akun TKO masuk lewat tombol *Sign in with …* (ESS/MSS/SAP, PISMART/Identik, DOF, DEMPLON); akun TKNO lewat form Username & Password di halaman awal. Tombol penyedia memverifikasi ke database DOTS (bukan SSO ke sistem tersebut).
 
 | Peran | Nama | Username | Tipe | Departemen | No. ID Kurir |
 |---|---|---|---|---|---|
@@ -75,13 +75,14 @@ Alur: **Admin daftarkan → Admin kirim ke kurir → Kurir serahkan ke penerima 
    # produksi:
    npm run build && npm start
    ```
-6. **Login:** buka http://localhost:3000 → pilih tipe akun → isi username dari tabel di atas, password `demo123`
-   → ketik nomor 6 digit yang tampil di pop-up bar (berganti tiap 60 detik). Untuk mencoba tiap peran, logout lalu login dengan akun lain.
+6. **Login:** buka http://localhost:3000 → akun **TKO**: klik salah satu tombol *Sign in with …*; akun **TKNO**: isi form di halaman
+   awal. Password `demo123` → ketik nomor 6 digit yang tampil di pop-up (berganti tiap 60 detik). Untuk mencoba tiap peran, logout lalu login dengan akun lain.
    (Daftar akun demo di halaman login hanya muncul bila `SHOW_DEMO_LOGIN=true`.)
 
-Kamera (scan QR / foto bukti / scan wajah) butuh `localhost` atau HTTPS.
+Kamera (scan barcode / foto bukti / scan wajah) butuh `localhost` atau HTTPS.
 Tombol **Reset Simulation** (hanya Admin) mengembalikan data ke kondisi awal; **default mati**, aktifkan dengan `ALLOW_RESET=true` (jangan di produksi).
-Scan QR memakai BarcodeDetector atau jsQR (jalan juga di iPhone/Firefox). Scan wajah memakai MediaPipe yang di-host sendiri
+Pemindai barcode (hanya di Registrasi) memakai BarcodeDetector bawaan, ZXing, dan jsQR: QR, Data Matrix, Aztec, PDF417,
+Code 128/39, EAN-13/8, UPC-A, ITF, Codabar (Code 93/UPC-E via BarcodeDetector). Scan wajah memakai MediaPipe yang di-host sendiri
 (file wasm disalin otomatis ke `public/mediapipe` saat `npm install`/`npm run build`).
 
 ---
@@ -117,15 +118,17 @@ dots-nextjs/
 └─ src/
    ├─ middleware.ts              Proteksi login + halaman khusus Admin
    ├─ app/
-   │  ├─ globals.css             CSS prototipe (tanpa perubahan desain)
+   │  ├─ globals.css             CSS (blok v26 = revisi QA: palet lembut, pop-up, notifikasi, grafik, pemindai)
    │  ├─ layout.tsx · page.tsx
-   │  ├─ login/page.tsx          Login → OTP → KUJANG ID
+   │  ├─ login/page.tsx          KUJANG ID: Sign in / layar penyedia → nomor verifikasi
    │  ├─ (app)/layout.tsx        Shell berlogin (memuat data sesuai peran)
    │  ├─ (app)/dashboard | registration | tracking | handover | history | report | notifikasi
    │  ├─ (app)/master/jenis · master/kurir
    │  └─ api/                    auth/{login,otp,resend,logout,clear} · state · docs[/id[/action]]
    │                             · master/[kind][/id] · notifs · reset
-   ├─ server/                    db.ts · pgConfig.ts (SSL/pool) · auth.ts · state.ts · actions.ts (aturan alur) · seed.ts
+   ├─ server/                    verification.ts (nomor verifikasi) · rateLimit.ts · db.ts · pgConfig.ts (SSL/pool) · auth.ts · state.ts · actions.ts (aturan alur) · seed.ts
    ├─ lib/                       types · shared (aturan & konstanta) · icons · export (PDF/Excel)
-   └─ components/                AppProvider · Shell · LoginView · ui · modals · charts · pages/*
+   └─ components/                AppProvider · Shell (dropdown notifikasi) · LoginView · VerificationBar (pop-up)
+                                 · barcode.ts (pemindai) · camera.ts (wajah) · ui · modals · charts (grafik interaktif) · pages/*
+tests/                           verification.test.ts (unit) · e2e/*.cjs (Playwright) · fixtures/barcodes/*.jpg
 ```

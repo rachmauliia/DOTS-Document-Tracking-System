@@ -70,14 +70,22 @@ Telegram Bot API, webhook Telegram, dan layanan pesan eksternal **tidak dipakai 
   milik browser yang lolos password. Untuk sekali-pakai yang ketat lintas instance serverless, simpan status challenge di database.
 - Rate limit di memori hanya "best effort" di Vercel; tambahkan aturan Rate Limit di Vercel Firewall untuk `/api/auth/*`.
 
-## 4. Kamera: scan wajah & scan QR
+## 4. Kamera: scan wajah & pemindai barcode
 
-- **Scan QR** sekarang benar-benar membaca isi QR: memakai `BarcodeDetector` bawaan bila ada, dan **jsQR** sebagai
-  cadangan sehingga jalan di iPhone/Safari, Firefox, dan Chrome Windows (versi lama hanya jalan di sebagian Chrome).
-  Ada juga tombol **Baca dari gambar**.
-- **Verifikasi QR saat penyerahan** (baru): kurir bisa memindai QR stiker dokumen. Bila isinya bukan ID/kode QR
-  dokumen tersebut, ditolak di browser **dan** di server. Saat ini **opsional** agar dokumen tanpa stiker tetap bisa
-  diserahkan; untuk mewajibkan, ubah pengecekan `qr` di `src/server/actions.ts` (aksi `deliver`).
+- **Pemindai barcode/QR hanya di Registrasi.** Sesuai revisi, Scan QR di sisi kurir (modal Bukti Penyerahan) dihapus.
+  Konsekuensinya: **tidak ada lagi pembuktian bahwa dokumen fisik yang diserahkan cocok dengan ID di sistem**; bukti
+  tinggal foto dokumen (+ scan wajah untuk Rahasia). Server tetap menolak `qr` yang tidak cocok bila klien lama
+  mengirimnya, jadi kompatibel ke belakang.
+- **Multi-format.** `src/components/barcode.ts`: `BarcodeDetector` bawaan (semua format yang didukung perangkat),
+  lalu **ZXing** (`@zxing/library`, JavaScript murni, **tanpa `eval`** → tidak perlu melonggarkan CSP), lalu jsQR untuk QR.
+  Terbaca via ZXing: QR, Data Matrix, Aztec, PDF417, Code 128, Code 39, EAN-13, EAN-8, UPC-A, ITF, Codabar
+  (termasuk diputar 90°, dan 2 kode dalam satu foto → pengguna memilih). **Code 93 & UPC-E hanya** lewat
+  `BarcodeDetector` (Chrome Android/macOS/ChromeOS); reader ZXing-js 0.23 untuk keduanya rusak.
+- Isi kode **divalidasi ulang di server** (`resolveId` di `actions.ts`): hanya huruf/angka/minus, 4–30 karakter, belum
+  dipakai dokumen lain. Bila QR berisi URL, diambil parameter `id/doc/code/kode/qr` atau segmen terakhir path.
+- Kamera dimatikan saat kode diterima, saat modal ditutup, dan saat tab disembunyikan. Kamera dipakai aplikasi lain
+  (`NotReadableError`), izin ditolak, kamera tidak ada, atau kamera terputus → pesan jelas + tombol **Coba lagi**,
+  dan selalu ada opsi **Baca dari gambar**.
 - **Scan wajah** memakai MediaPipe Face Detector (di-host sendiri, tanpa CDN). Foto **hanya** diambil otomatis bila
   tepat satu wajah terdeteksi, cukup dekat, di tengah, cukup terang, dan stabil ±0,8 detik.
 
@@ -101,7 +109,8 @@ Telegram Bot API, webhook Telegram, dan layanan pesan eksternal **tidak dipakai 
    di Production.
 5. **Rate limit di Vercel Firewall** untuk `/api/auth/*` (mis. 20 request/menit per IP). Pembatas di kode hanya
    berlaku per instance serverless, jadi tidak menjamin batas global.
-6. Scan ulang header (securityheaders.com) setelah deploy.
+6. Scan ulang header (securityheaders.com) setelah deploy. Grade A **belum diverifikasi** dari lingkungan pengembangan
+   (domain production tidak dapat dijangkau dari sana); lihat DEPLOYMENT.md §5 untuk cara verifikasi.
 
 ## 6. Yang belum dicakup
 - Tidak ada penetration test eksternal; pengujian dilakukan lokal (PostgreSQL 16 + build produksi Next.js).

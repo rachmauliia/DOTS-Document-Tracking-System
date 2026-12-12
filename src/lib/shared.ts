@@ -11,11 +11,12 @@ export const TIPE_OPT = ['Umum', 'Rahasia'];
 export const TC: Record<string, string> = { Umum: 'gray', Rahasia: 'red' };
 export const RL: Record<string, string> = { admin: 'Admin', kurir: 'Kurir', penerima: 'Penerima' };
 
-export const ACT: Record<string, { btn: string; t: string; d: string }> = {
-  pickup: { btn: 'Pilih kurir & kirim', t: 'Kirim ke Kurir', d: 'Kurir akan diminta konfirmasi.' },
-  deliver: { btn: 'Catat diserahkan ke penerima', t: 'Catat Penyerahan ke Penerima', d: '' },
-  issue: { btn: 'Catat belum diterima', t: 'Catat Dokumen Belum Diterima', d: '' },
-  confirm: { btn: 'Konfirmasi dokumen diterima', t: 'Konfirmasi Penerimaan', d: 'Pastikan dokumen sudah di tangan Anda. Status jadi Selesai.' },
+/** btn: label tombol aksi (ringkas & seragam panjangnya), t: judul modal, ic: ikon, v: varian tombol. */
+export const ACT: Record<string, { btn: string; t: string; d: string; ic: string; v: 'pri' | 'warn' }> = {
+  pickup: { btn: 'Pilih Kurir & Kirim', t: 'Kirim ke Kurir', d: 'Kurir akan diminta konfirmasi.', ic: 'truck', v: 'pri' },
+  deliver: { btn: 'Catat Diserahkan', t: 'Catat Penyerahan ke Penerima', d: '', ic: 'check', v: 'pri' },
+  issue: { btn: 'Catat Belum Diterima', t: 'Catat Dokumen Belum Diterima', d: '', ic: 'alert', v: 'warn' },
+  confirm: { btn: 'Konfirmasi Diterima', t: 'Konfirmasi Penerimaan', d: 'Pastikan dokumen sudah di tangan Anda. Status jadi Selesai.', ic: 'check', v: 'pri' },
 };
 
 export const ALASAN = ['Penerima tidak di tempat', 'Penerima belum bisa menerima', 'Verifikasi penerima tidak dapat dilakukan', 'Unit tujuan tidak ditemukan', 'Lainnya'];
@@ -100,3 +101,6 @@ export const TABF: Record<string, (d: Doc, m: Actor) => boolean> = {
   pantau: d => ['transit', 'delivered', 'failed'].includes(d.stage),
   konfirmasi: (d, m) => d.stage === 'delivered' && d.penerima === m.nama,
 };
+
+/** Metode masuk karyawan organik (TKO) yang tampil di halaman Kujang ID. Divalidasi juga di server. */
+export const LOGIN_PROVIDERS = ['ESS/MSS/SAP', 'PISMART/Identik', 'DOF', 'DEMPLON'] as const;

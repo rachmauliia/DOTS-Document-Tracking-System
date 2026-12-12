@@ -54,7 +54,7 @@ export default function RegistrationPage() {
   }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scanOpen = () => openModal(<ScanModal onUse={r => {
-    setReg(x => ({ ...x, qr: r.qr, ...(r.nama ? { nama: r.nama, tipe: r.tipe || x.tipe } : {}) })); setErrs({}); toast('Data QR Code digunakan.');
+    setReg(x => ({ ...x, qr: r.qr, ...(r.nama ? { nama: r.nama, tipe: r.tipe || x.tipe } : {}) })); setErrs({}); toast('Kode barcode/QR digunakan.');
   }} />);
   const set = (k: keyof Reg, v: string) => {
     setReg(r => ({ ...r, [k]: v, ...(k === 'metode' && v === 'Manual' ? { qr: '' } : {}) }));
@@ -102,9 +102,9 @@ export default function RegistrationPage() {
               <div className="full"><span className="lb">Metode ID</span>
                 <div className="rad meth">
                   <label><input type="radio" name="m" checked={reg.metode === 'Manual'} onChange={() => set('metode', 'Manual')} /><span><b>ID Otomatis</b><small>ID dibuat sistem saat disimpan.</small></span></label>
-                  <label><input type="radio" name="m" checked={reg.metode === 'QR'} onChange={() => set('metode', 'QR')} /><span><b>Scan QR Code</b><small>Pindai stiker pada dokumen.</small></span></label>
+                  <label><input type="radio" name="m" checked={reg.metode === 'QR'} onChange={() => set('metode', 'QR')} /><span><b>Scan Barcode / QR</b><small>Pindai stiker atau barcode pada dokumen.</small></span></label>
                 </div>
-                {reg.metode === 'QR' && <div className={`note ${errs.id ? 'r' : ''}`} style={{ marginTop: 10 }}>{ic('qr')}<span style={{ flex: 1 }}>{reg.qr ? <>Kode terbaca: <b>{reg.qr}</b></> : (errs.id || 'QR belum dipindai.')}</span>
+                {reg.metode === 'QR' && <div className={`note ${errs.id ? 'r' : ''}`} style={{ marginTop: 10 }}>{ic('qr')}<span style={{ flex: 1 }}>{reg.qr ? <>Kode terbaca: <b>{reg.qr}</b></> : (errs.id || 'Barcode/QR belum dipindai.')}</span>
                   <button className="lnk" onClick={scanOpen}>{reg.qr ? 'Pindai ulang' : 'Buka Pemindai'}</button></div>}
               </div>
             )}
