@@ -1,0 +1,60 @@
+
+> dots-nextjs@1.0.0 prebuild
+> node scripts/copy-mediapipe.mjs
+
+[copy-mediapipe] disalin ke public/mediapipe: vision_wasm_internal.js, vision_wasm_internal.wasm
+
+> dots-nextjs@1.0.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 12.6s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ƒ /                                      157 B         103 kB
+├ ƒ /_not-found                            994 B         104 kB
+├ ƒ /api/auth/clear                        157 B         103 kB
+├ ƒ /api/auth/code                         157 B         103 kB
+├ ƒ /api/auth/login                        157 B         103 kB
+├ ƒ /api/auth/logout                       157 B         103 kB
+├ ƒ /api/auth/otp                          157 B         103 kB
+├ ƒ /api/auth/resend                       157 B         103 kB
+├ ƒ /api/docs                              157 B         103 kB
+├ ƒ /api/docs/[id]                         157 B         103 kB
+├ ƒ /api/docs/[id]/action                  157 B         103 kB
+├ ƒ /api/master/[kind]                     157 B         103 kB
+├ ƒ /api/master/[kind]/[id]                157 B         103 kB
+├ ƒ /api/notifs                            157 B         103 kB
+├ ƒ /api/reset                             157 B         103 kB
+├ ƒ /api/state                             157 B         103 kB
+├ ƒ /dashboard                           2.84 kB         117 kB
+├ ƒ /handover                              965 B         110 kB
+├ ƒ /history                             5.71 kB         115 kB
+├ ƒ /login                               6.39 kB         109 kB
+├ ƒ /master/jenis                        2.16 kB         112 kB
+├ ƒ /master/kurir                        2.16 kB         112 kB
+├ ƒ /notifikasi                          1.06 kB         111 kB
+├ ƒ /registration                        3.53 kB         123 kB
+├ ƒ /report                              1.51 kB         115 kB
+└ ƒ /tracking                              503 B         110 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-73938ce8a8eac1ad.js       46.6 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          2.05 kB
+
+
+ƒ Middleware                             40.2 kB
+
+ƒ  (Dynamic)  server-rendered on demand
+

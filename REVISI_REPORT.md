@@ -1,4 +1,198 @@
-# Laporan Revisi DOTS — Verifikasi Internal, UI Login, Security Headers, Dashboard
+# Laporan Revisi & Final QA DOTS — PT Pupuk Kujang (Revisi 2)
+
+Tanggal: 12 Desember 2026 · Branch git: `revisi-verifikasi-internal` (commit di atas `2f7c9ce`)
+Semua angka di bawah berasal dari perintah yang **benar-benar dijalankan** pada salinan bersih hasil ekstrak ZIP ini
+(`npm ci` → `npm run lint` → `npm run build` → `npm start` + PostgreSQL 16 lokal berisi data seed). Log lengkap ada di
+`test-screenshots/revisi-2-qa/`.
+
+**Belum dideploy ke Vercel dan Grade A belum diklaim**: domain production tidak dapat dijangkau dari lingkungan uji
+(diblokir jaringan), jadi header hanya diverifikasi pada build produksi lokal. Langkah verifikasi di production ada di
+DEPLOYMENT.md §5.
+
+---
+
+## A. Kritik dulu (sesuai preferensi Anda)
+
+1. **Kekhawatiran utama: menghapus Scan QR di sisi kurir melemahkan bukti serah-terima.** Sebelumnya QR membuktikan
+   dokumen fisik yang diserahkan = ID di sistem. Sekarang bukti tinggal foto (+ wajah untuk Rahasia), dan kurir bisa
+   salah serah dokumen tanpa terdeteksi. Saya tetap menjalankannya karena diminta, tetapi kalau alasannya "QR kurir
+   sering gagal terbaca", akar masalahnya adalah pembaca QR lama (jsQR saja). Pembaca baru (ZXing + BarcodeDetector)
+   jauh lebih kuat dan bisa dipakai lagi di sisi kurir sebagai *opsional* bila Anda berubah pikiran.
+2. **Asumsi terlemah: "tombol Sign in with ESS/PISMART/DOF/DEMPLON = login ke sistem tersebut".** Tidak. Tanpa
+   endpoint OAuth/SAML/LDAP resmi dari tiap sistem (dan izin TI), tombol itu hanya memilih *jalur* login: kredensial
+   tetap diverifikasi ke **database DOTS** (bcrypt), dan server menolak akun yang tipe-nya tidak cocok
+   (TKO wajib lewat tombol penyedia, TKNO lewat form utama). Ini **bukan simulasi** (tidak ada login palsu), tetapi juga
+   **bukan SSO**. Pengguna bisa mengira password PISMART-nya dipakai; label di layar menyebut "Please enter your
+   credentials". Pertimbangkan teks bantuan "gunakan akun DOTS Anda" sampai SSO benar-benar tersedia.
+3. **Argumen tandingan terkuat untuk nomor verifikasi:** nomor tampil di layar yang sama tempat ia diketik, jadi ini
+   **bukan faktor kedua** (sudah saya sampaikan di Revisi 1 dan tetap berlaku). Pop-up baru hanya mengubah tampilan.
+4. **Yang terlalu optimis di permintaan:**
+   - "Grade A di production": tidak bisa saya buktikan dari sini.
+   - "Barcode semua format": 2 format (Code 93, UPC-E) tidak terbaca oleh ZXing-js di browser tanpa BarcodeDetector
+     (Chrome Windows, Firefox, Safari). Rinciannya di bagian D.
+   - Foto contoh stiker yang Anda kirim di chat tidak tersimpan sebagai file di lingkungan saya. Saya menguji dengan
+     gambar sintetis yang meniru kondisinya (2 stiker QR "DILARANG MELEPAS STIKER", diputar ±90°, di permukaan abu-abu
+     bertekstur, sedikit buram). **Mohon uji ulang dengan foto asli** (tombol *Baca dari gambar* di pemindai).
+
+## B. Ringkasan hasil uji (salinan bersih dari ZIP)
+
+| Pemeriksaan | Hasil | Bukti |
+|---|---|---|
+| `npm ci` | OK, 0 vulnerabilities | — |
+| `npm run lint` | **0 error, 0 warning** | `lint-output.txt` |
+| `npm run build` | **Sukses** (lint + type-check) | `build-output-npm-ci-bersih.txt` |
+| Unit test verifikasi | **13/13 PASS** | `unit-test-output.txt` |
+| E2E Playwright (build produksi) | **148/148 PASS** | `e2e-output.txt` |
+| Error/warning konsol selama seluruh E2E | **0** (termasuk 0 CSP, 0 hydration, 0 HTTP 5xx) | `e2e-output.txt` |
+| Konsol `npm run dev` (dev server) | **0** (sebelumnya 16 error CSP + 1 hydration per halaman) | bagian C.5 |
+| Header keamanan (lokal) | Semua header target terpasang | `security-headers-lokal.txt` |
+| Grade securityheaders.com production | **Belum diuji** (production tidak terjangkau) | DEPLOYMENT.md §5 |
+
+## C. Rincian per butir permintaan
+
+### C.1 Kurir: Scan QR dihapus, alur serah-terima tetap
+- `modals.tsx`: blok "Verifikasi QR Dokumen" dihapus dari modal **Bukti Penyerahan**; `EvDraft` tidak lagi punya `qr`.
+- Server (`actions.ts`) tidak diubah: `qr` tetap opsional dan tetap ditolak bila tidak cocok (kompatibel dengan klien lama).
+- Uji: halaman Handover kurir dan modal Bukti Penyerahan tidak berisi "QR" pada 1440/1024/390 px; foto dokumen & scan wajah tetap.
+
+### C.2 Tombol Handover konsisten
+- Satu komponen `.rbtn` untuk tabel, list, dan kartu: tinggi 36 px (44 px di layar sentuh), font 13 px/600, radius 8 px,
+  ikon + label ringkas: **Catat Diserahkan**, **Catat Belum Diterima** (varian amber), **Konfirmasi Diterima**,
+  **Pilih Kurir & Kirim**. Judul lengkap tetap ada di `title`/`aria-label`.
+- Tabel desktop: tombol aksi ditumpuk dengan **lebar sama (184 px)**, tombol detail (mata) 36×36 di sampingnya.
+- State: hover, active (turun 1 px), `:focus-visible` (ring), disabled/`aria-busy` (opacity .55).
+- Uji (9 kombinasi ukuran × tampilan): semua tombol satu tinggi, satu ukuran font, satu radius, teks satu baris.
+
+### C.3 Deskripsi login
+"Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang." (1 kalimat).
+
+### C.4 Pemindai barcode (Registrasi) — lihat bagian D
+
+### C.5 16 error konsol — akar masalah
+- **16× "Applying inline style violates … style-src-elem … nonce"** per halaman di `npm run dev`: Next.js dev menyisipkan
+  `<style>` tanpa nonce (HMR & overlay). Karena CSP memuat nonce, browser mengabaikan `'unsafe-inline'`.
+  Perbaikan (`middleware.ts`): **hanya saat dev**, `style-src 'self' 'unsafe-inline'` tanpa nonce. Produksi tidak berubah
+  (nonce + `style-src-attr 'unsafe-inline'` untuk atribut `style` React).
+- **1× hydration mismatch pada `<script nonce>`**: browser menyembunyikan atribut nonce dari DOM (fitur keamanan), sehingga
+  React melihat `nonce=""` ≠ nilai server. Perbaikan: `suppressHydrationWarning` pada script tema di `layout.tsx`.
+- Tidak ada `console.clear`/penekanan log. Pemindai baru juga sengaja tidak memakai `MultiFormatReader` ZXing karena ia
+  mencetak `console.warn` di setiap frame tanpa kode.
+
+### C.6 Grafik dashboard interaktif (`charts.tsx` → `ActivityPanel`)
+- Data **nyata** dari riwayat dokumen (`document_history` via state server yang sudah difilter per peran). Tidak ada data dummy.
+- Filter: **Periode** (7/30/90 hari/Kustom dengan validasi rentang), **Tampilan** (Harian/Mingguan, otomatis mingguan bila
+  >45 hari), **Jenis aktivitas** (5 jenis: Registrasi, Diambil kurir, Penyerahan, Belum diterima, Konfirmasi), **Status dokumen**.
+- Batang bertumpuk per jenis + **tooltip** (mouse & fokus keyboard), **legenda toggle** (`aria-pressed`), klik batang atau
+  segmen donut → **panel detail** berisi dokumen; klik baris → detail dokumen. **Empty state** + tombol Reset filter.
+- Responsif: 1440/820/390 px tanpa scroll horizontal.
+
+### C.7 Ukuran layout KUJANG ID
+Kartu 420 px (sebelumnya 500 px), padding 28/30 px, judul 22 px, input & tombol 44 px, font 14 px, brand 26 px.
+
+### C.8 Layar per penyedia
+Klik tombol penyedia → layar "Sign in with **<penyedia>**", "Please enter your credentials below", kotak info (contoh
+PISMART: *Untuk TKO, PKWT, dan Penugasan PI.*), Username, Password (ikon mata), Sign in, **← Back**, Terms. Server
+(`/api/auth/login`) menerima `metode` hanya dari daftar `LOGIN_PROVIDERS` dan mencocokkan tipe akun. Lihat kritik A.2.
+
+### C.9 Badge error kiri bawah
+Itu indikator "Issues" Next.js **mode dev** yang tampil tanpa gaya karena `<style>`-nya diblokir CSP (C.5). Setelah
+perbaikan, indikator tampil normal (lingkaran "N") dan **tidak ada di build produksi**.
+
+### C.10 Security headers (diverifikasi lokal, bukan production)
+| Header | Nilai |
+|---|---|
+| Strict-Transport-Security | `max-age=63072000; includeSubDomains` |
+| Content-Security-Policy | nonce per request + `strict-dynamic`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `upgrade-insecure-requests` (di Vercel) |
+| X-Content-Type-Options | `nosniff` |
+| X-Frame-Options | `DENY` |
+| Referrer-Policy | `strict-origin-when-cross-origin` |
+| Permissions-Policy | `camera=(self)` (dibutuhkan pemindai & scan wajah), fitur lain `()` |
+| Cross-Origin-Opener-Policy / Resource-Policy | `same-origin` / `same-origin` |
+| Cache-Control | **baru:** halaman HTML `private, no-store, max-age=0, must-revalidate`; `/api/*` `no-store` |
+| X-Powered-By | tidak dikirim |
+
+Cookie sesi & challenge: **HttpOnly; SameSite=Lax; Secure** (Secure aktif bila `VERCEL` ada; diverifikasi dengan
+`VERCEL=1 next start` → `Secure; HttpOnly; SameSite=lax; Priority=high`). POST lintas situs ke API → 403.
+HTTP→HTTPS ditangani Vercel (308) — **cek di production**. Perkiraan saya: semua header yang dinilai securityheaders.com
+ada, jadi **A** realistis; **A+ tidak**, karena CSP masih memuat `'unsafe-inline'` (dibatasi ke `style-src-attr`).
+
+### C.11–C.12 Pengujian & checklist — lihat bagian B dan F
+
+### C.13 Pop-up, warna, notifikasi
+- **A. Pop-up nomor verifikasi**: pill putih (radius 999 px), lingkaran ikon perisai di kiri, chip nomor monospace, pill
+  hitung mundur dengan progres (amber saat ≤10 detik). Rotasi otomatis tetap. Tidak menutupi form (diuji di 3 ukuran).
+- **B. Palet**: `--pri #1E7B5C` (kontras 5,3:1 terhadap putih, lulus WCAG AA), menu aktif berupa tint + garis aksen
+  (bukan blok hijau), toast abu gelap netral, fokus ring lembut. Mode gelap ikut disesuaikan.
+- **C. Dropdown notifikasi**: lonceng membuka panel (6 terbaru, tanda belum dibaca, badge jumlah). Klik item → tandai
+  dibaca di DB (`POST /api/notifs {id}`, dibatasi `user_id` pemilik) lalu membuka detail dokumen terkait (aksi sesuai peran
+  ada di detail). "Tandai semua dibaca". **Hanya** "Lihat Semua Notifikasi" yang pindah ke `/notifikasi`. Tutup lewat klik
+  di luar, Escape, atau tombol ×. Di ponsel panel menempel ke viewport (tidak terpotong). Item unik per id. Notifikasi
+  sudah per pengguna di server (berbasis peran).
+
+## D. Pemindai barcode — detail & keterbatasan
+Urutan mesin: `BarcodeDetector` bawaan (semua format yang didukung perangkat) → **ZXing** `@zxing/library` 0.23
+(JavaScript murni, tanpa `eval`, CSP tidak dilonggarkan) → jsQR (QR). Fitur: izin kamera, umpan balik sukses (ikon + getar),
+isi otomatis form, error jelas (kamera ditolak/tidak ada/dipakai aplikasi lain/terputus + **Coba lagi**), kode tidak
+dikenali, kode terbaca tapi format ID tidak valid (isi asli ditampilkan), URL di QR → ID diambil dari parameter/path,
+kamera berhenti saat kode diterima / modal ditutup / tab disembunyikan, beberapa kode dalam satu bingkai → pengguna memilih.
+
+Hasil uji (gambar fixture di `tests/fixtures/barcodes`, jalur ZXing karena Chromium Linux tanpa BarcodeDetector):
+
+| Format | Tegak | Diputar 90° |
+|---|---|---|
+| QR (2 stiker miring dalam 1 foto) | kedua kode terdeteksi → pilih | — |
+| QR berisi URL | ✓ (ID diambil dari path) | — |
+| Code 128, Code 39, EAN-13, EAN-8, UPC-A, ITF, Codabar | ✓ | ✓ |
+| Data Matrix, Aztec, PDF417 | ✓ | ✓ |
+| **Code 93, UPC-E** | ✗ ZXing-js | ✗ ZXing-js |
+| Gambar tanpa kode | pesan "tidak dikenali" | — |
+
+Kamera langsung (kamera palsu Chromium memutar video dari foto): 2 QR → pilihan 2 kode; Code 128 diputar ✓; EAN-13 ✓;
+stream mati setelah terbaca dan saat modal ditutup.
+
+**Keterbatasan jujur:** Code 93 & UPC-E hanya terbaca di browser yang punya BarcodeDetector (Chrome Android/macOS/ChromeOS).
+Reader ZXing-js untuk keduanya gagal pada gambar valid **dan** bila diaktifkan menghentikan pembacaan format 1D lain di
+frame yang sama, jadi sengaja dimatikan. Membaca file foto tanpa kode butuh ±5 detik di laptop uji (mencoba banyak potongan).
+
+## E. File yang diubah / dibuat (Revisi 2)
+- **Baru:** `src/components/barcode.ts`, `tests/e2e/*.cjs` (7 suite + runner), `tests/fixtures/barcodes/*.jpg` (27 gambar).
+- **Diubah:** `LoginView.tsx`, `VerificationBar.tsx`, `Shell.tsx`, `modals.tsx`, `ui.tsx`, `charts.tsx`, `ctx.ts`,
+  `AppProvider.tsx`, `camera.ts` (pemindai QR lama dipindah ke `barcode.ts`), `pages/DashboardPage.tsx`,
+  `pages/NotifikasiPage.tsx`, `pages/RegistrationPage.tsx`, `lib/shared.ts`, `app/api/auth/login/route.ts`,
+  `middleware.ts`, `app/layout.tsx`, `app/globals.css` (blok "v26"), `next.config.mjs`, `eslint.config.mjs`,
+  `package.json` (+`@zxing/library`, +`eslint`/`eslint-config-next`/`@eslint/eslintrc`, skrip `lint` & `test:browser`),
+  `tests/verification.test.ts` (lint), README, SECURITY, DEPLOYMENT.
+- **Dihapus:** `tests/browser-login.cjs` (diganti `tests/e2e/`).
+- **Database:** tidak ada perubahan tabel/kolom/data. Tidak ada layanan API eksternal baru. Tidak ada secret di frontend.
+
+## F. Checklist
+| Item | Status |
+|---|---|
+| QR kurir dihapus, alur handover jalan | ✅ diuji |
+| Tombol Handover konsisten + state | ✅ diuji 3 ukuran × 3 tampilan |
+| Deskripsi login ringkas | ✅ |
+| Pemindai multi-format + error handling + stop kamera | ✅ 11 format (+2 via BarcodeDetector, ✗ di ZXing) |
+| 0 error konsol (dev & produksi) | ✅ |
+| Grafik interaktif, data nyata, empty state | ✅ diuji 3 ukuran |
+| Ukuran KUJANG ID | ✅ |
+| Layar per penyedia, autentikasi asli | ✅ (bukan SSO, lihat A.2) |
+| Badge kiri bawah | ✅ akar masalah = CSP dev |
+| Header keamanan & cookie | ✅ lokal · ⏳ **Grade A production belum diuji** |
+| Redirect HTTP→HTTPS | ⏳ hanya bisa dicek di production |
+| Pop-up pill, palet lembut, dropdown notifikasi | ✅ diuji |
+| `npm run lint` / `npm run build` | ✅ 0/0 · sukses |
+
+## G. Yang perlu Anda lakukan
+1. Deploy, lalu jalankan DEPLOYMENT.md §4 (smoke test) dan §5 (securityheaders.com + redirect HTTP + cookie Secure).
+   Kirim hasilnya bila ingin saya analisis.
+2. Uji pemindai dengan **foto stiker asli** dan di perangkat kurir/admin yang sebenarnya (Windows Chrome = jalur ZXing).
+3. Putuskan soal QR kurir (A.1) dan teks login penyedia (A.2).
+4. Tetap berlaku dari Revisi 1: ganti password `demo123`, isi `AUTH_SECRET`, matikan `SHOW_DEMO_LOGIN`/`ALLOW_RESET`
+   di Production, pasang rate limit Vercel Firewall untuk `/api/auth/*`.
+
+---
+
+# (Arsip) Revisi 1 — Verifikasi Internal, UI Login, Security Headers, Dashboard
 
 Tanggal: 11 Desember 2026 · Branch git: `revisi-verifikasi-internal`
 Semua hasil di bawah berasal dari perintah yang benar-benar dijalankan di lingkungan uji Linux (Postgres lokal + build produksi Next.js).
@@ -36,7 +230,7 @@ status challenge di database (keputusan Anda).
 | `src/components/VerificationBar.tsx` | Pop-up bar nomor + countdown 60 detik + animasi. |
 | `tests/verification.test.ts` | 13 tes unit (rotasi, kedaluwarsa, acak, validasi). `npm run test:verification` |
 | `tests/browser-login.cjs` | Tes browser Playwright (alur login, rotasi 60 detik, CSP, layout dashboard). |
-| `test-screenshots/*` | Screenshot hasil uji + log build + output tes. |
+| `test-screenshots/revisi-1/*` | Screenshot hasil uji + log build + output tes. |
 | `.env.example` | Daftar variabel lingkungan (tanpa nilai rahasia). |
 | `REVISI_REPORT.md` | Laporan ini. |
 
@@ -138,8 +332,8 @@ Alasan teknis:
 
 ## 6. Hasil `npm run build`
 
-- Project (dengan ESLint + type-check): **sukses**, 0 error, 2 warning lama (variabel tidak terpakai `setCap`, `Badge` — di luar scope). Log: `test-screenshots/build-output.txt`.
-- Instalasi bersih `npm ci` (setara Vercel): **sukses**. Log: `test-screenshots/build-output-npm-ci-bersih.txt`.
+- Project (dengan ESLint + type-check): **sukses**, 0 error, 2 warning lama (variabel tidak terpakai `setCap`, `Badge` — di luar scope). Log: `test-screenshots/revisi-1/build-output.txt`.
+- Instalasi bersih `npm ci` (setara Vercel): **sukses**. Log: `test-screenshots/revisi-1/build-output-npm-ci-bersih.txt`.
 - Route baru `/api/auth/code` muncul; route `/api/telegram/*` sudah tidak ada.
 
 ## 7. Hasil pengujian
@@ -147,12 +341,12 @@ Alasan teknis:
 **Tes unit** (`npm run test:verification`) — 13/13 PASS: 6 digit numerik; tetap sama dalam 60 detik; berganti di detik 60;
 `expiresAt` tepat; nomor aktif diterima; nomor lama ditolak (`expired_code`); nomor 2 jendela lalu ditolak; challenge
 berakhir di 5 menit; nonce berbeda → nomor berbeda; 20.000 jendela tanpa nomor berurutan yang sama; distribusi acak;
-input tidak valid ditolak. Output: `test-screenshots/unit-test-output.txt`.
+input tidak valid ditolak. Output: `test-screenshots/revisi-1/unit-test-output.txt`.
 
 **Tes API (curl)**: tanpa login → 410; login → challenge; nomor sama dalam satu jendela; salah → "Percobaan 1 dari 3";
 benar → sesi; ulang setelah sukses → 410; POST lintas situs → 403; header `/api/*` berisi CSP ketat + `no-store`.
 
-**Tes browser** (Chromium, build produksi) — 46/46 PASS (`test-screenshots/browser-test-output.txt`):
+**Tes browser** (Chromium, build produksi) — 46/46 PASS (`test-screenshots/revisi-1/browser-test-output.txt`):
 | Area | Ukuran | Hasil |
 |---|---|---|
 | Login & verifikasi | 1440×900, 820×1180, 390×844 | Tanpa horizontal overflow; pop-up tidak menimpa kartu/input; 0 error console |
