@@ -1,0 +1,15 @@
+jenis
+kurir
+found 0 vulnerabilities
+lint: 0 error 0 warning
+ ✓ Compiled successfully in 10.3s
+✔ Migrasi berhasil. Tabel: departemen, document_history, documents, employees, jenis_dokumen, kurirs, notifications, qr_stickers, users
+
+
+13
+# Konsol bersih di semua halaman (3 peran)
+# Konsol selama semua uji: 0 error/warning
+HASIL: 264/264 PASS
+      4   Perkiraan grade: A
+
+[exited with code 0]

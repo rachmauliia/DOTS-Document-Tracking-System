@@ -44,7 +44,7 @@ dijalankan otomatis dalam satu transaksi berkunci. Diuji pada salinan database b
 | `npm run build` | sukses |
 | Unit test verifikasi | 13/13 PASS |
 | E2E Playwright (10 suite) di repo | **264/264 PASS**, 0 error/warning konsol (`e2e-output-repo.txt`) |
-| Salinan bersih ZIP: `npm ci` → lint → build → migrasi + seed DB kosong → E2E | __ZIP__ |
+| Salinan bersih ZIP: `npm ci` → lint → build → migrasi + seed DB kosong → E2E | `npm ci` 0 vulnerabilities, lint 0/0, build sukses, **E2E 264/264 PASS**, 0 error konsol, header audit A di semua respons (`build-output-zip-bersih.txt`, `e2e-output.txt`) |
 
 ## 4. Responsive & tema (emulasi Chromium)
 360×740, 390×844 (HP), 820×1180 (tablet), 1440×900 (laptop), 1920×1080 (TV); terang & gelap:
