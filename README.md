@@ -92,20 +92,6 @@ Struktur direktorat/kompartemen belum ada di sistem.
 Password disimpan sebagai **hash bcrypt** (tidak ada plaintext di database). Delapan departemen punya dua pengguna
 (DPM, DPP, KEU, KLH, Pelayanan Umum, TKK, dll.) agar pengujian lebih realistis.
 
-**Dua cara mengisi akun dummy:**
-| Perintah | Yang terjadi | Aman diulang? |
-|---|---|---|
-| `npm run db:seed:users` | Hanya **menambah** akun dummy yang belum ada (`ON CONFLICT DO NOTHING`); tidak menghapus/menimpa data apa pun | ✅ Ya, tidak membuat duplikat |
-| `npm run db:seed` | **Mengosongkan** dokumen, pengguna, riwayat, notifikasi lalu mengisi ulang semua data demo | ✅ Hasil sama, tapi data lama hilang |
-
-Setiap departemen non-ADM punya minimal satu penerima, sehingga dokumen dummy bisa diuji ke departemen mana pun.
-Kurir baru yang ditambah lewat **Master Kurir** (wajib memilih departemen) otomatis dibuatkan akun
-`kurir.<nomor-id>` (tipe TKO) dengan **password awal acak** yang ditampilkan sekali ke Admin.
-
-Data dummy lain: 24 dokumen (`DOTS-0101`…`DOTS-0124`) di semua tahap, 5 jenis dokumen, 3 kurir, riwayat dan
-notifikasi per pengguna. ⚠️ **`npm run db:seed` MENGHAPUS (TRUNCATE) data dokumen, pengguna dan riwayat** lalu mengisi
-data dummy. Jangan jalankan ke database production yang berisi data asli; data dummy dan data asli tidak boleh
-dicampur.
 
 ### Hak akses per peran
 | | Admin | Kurir | Penerima |
