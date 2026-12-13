@@ -38,7 +38,7 @@ pengguna membaca tabel ini. Relasi: `users.dept_id` dan `employees.dept_id` → 
 sehingga departemen yang dipakai tidak bisa terhapus). Mengubah daftar departemen dilakukan pengelola database lewat SQL.
 Struktur direktorat/kompartemen belum ada di sistem.
 
-### Akun demo — 47 akun, minimal 1 per departemen (password semua: `demo123`)
+### Akun demo — 47 akun (password semua: `demo123`)
 | No | Peran | Nama | Username | Tipe | Departemen | No. ID Kurir |
 |---|---|---|---|---|---|---|
 | 1 | Admin | Rina Marlina | `rina.marlina` | TKO | Dept. Administrasi Korporat (ADM) | – |
