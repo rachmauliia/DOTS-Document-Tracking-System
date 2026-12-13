@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ic } from '../../lib/icons';
 import { useDots } from '../ctx';
-import { DocsView, Empty, PageHeader, ViewToggle } from '../ui';
+import { DocsView, Empty, PageHeader, ViewToggle, useDropFit } from '../ui';
 import { ScanModal } from '../modals';
 import { canDo, nextDocId, resolveId } from '../../lib/shared';
 import { DeptPicker } from './MasterPage';
@@ -11,24 +11,28 @@ import { DeptPicker } from './MasterPage';
 interface Reg { tipe: string; metode: string; qr: string; nama: string; jenisId: string; pt: string; pengirim: string; penerima: string; dept: string; catatan: string }
 const blankReg = (): Reg => ({ tipe: 'Umum', metode: 'Manual', qr: '', nama: '', jenisId: '', pt: 'Internal', pengirim: '', penerima: '', dept: '', catatan: '' });
 
-/* kolom pencarian karyawan (combobox) */
+/* kolom pencarian karyawan (combobox): data karyawan & departemen dari database, posisi daftar menyesuaikan layar */
 function EmpCombo({ id, value, placeholder, onType, onPick, dept }: { id: string; value: string; placeholder: string; onType: () => void; onPick: (n: string, dept: string) => void; dept?: string }) {
   const { st } = useDots();
-  const [text, setText] = useState(value), [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState(value), [open, setOpen] = useState(false), [hi, setHi] = useState(0);
+  const box = useRef<HTMLDivElement>(null), fit = useDropFit(box, open), lb = id + '-list';
   useEffect(() => {
-    const md = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener('mousedown', md); return () => document.removeEventListener('mousedown', md);
+    const md = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', md); return () => document.removeEventListener('pointerdown', md);
   }, []);
   const q = text.toLowerCase(), L = st.employees.filter(e => (!dept || e.dept === dept) && (!q || e.nama.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q)));
+  const pick = (e: { nama: string; dept: string }) => { setText(e.nama); setOpen(false); onPick(e.nama, e.dept); };
+  useEffect(() => { if (open) box.current?.querySelector('li.hi')?.scrollIntoView({ block: 'nearest' }); }, [hi, open]);
   return (
     <div className="cb" ref={box}>
-      <input id={id} value={text} placeholder={placeholder} autoComplete="off" onFocus={() => setOpen(true)}
-        onChange={e => { setText(e.target.value); onType(); setOpen(true); }} />
+      <input id={id} value={text} placeholder={placeholder} autoComplete="off" role="combobox" aria-expanded={open} aria-controls={lb} aria-autocomplete="list"
+        aria-activedescendant={open && L[hi] ? lb + '-' + hi : undefined} onFocus={() => { setOpen(true); setHi(0); }}
+        onChange={e => { setText(e.target.value); onType(); setOpen(true); setHi(0); }}
+        onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(h + 1, L.length - 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(h - 1, 0)); } else if (e.key === 'Enter' && open && L[hi]) { e.preventDefault(); pick(L[hi]); } else if (e.key === 'Escape' || e.key === 'Tab') setOpen(false); }} />
       {ic('search')}
-      <ul className="cbl" hidden={!open}>
-        {L.length ? L.map(e => <li key={e.nama} onMouseDown={() => { setText(e.nama); setOpen(false); onPick(e.nama, e.dept); }}>{e.nama}<small>{e.dept}</small></li>) : <li className="none">Karyawan tidak ditemukan</li>}
-      </ul>
+      {open && <ul {...fit} id={lb} role="listbox">
+        {L.length ? L.map((e, i) => <li key={e.nama} id={lb + '-' + i} role="option" aria-selected={e.nama === value} className={i === hi ? 'hi' : ''} onMouseDown={x => { x.preventDefault(); pick(e); }}>{e.nama}<small>{e.dept}</small></li>) : <li className="none">Karyawan tidak ditemukan</li>}
+      </ul>}
     </div>
   );
 }

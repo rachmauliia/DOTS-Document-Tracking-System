@@ -1,3 +1,88 @@
+# Laporan Revisi 5 DOTS — Final Optimization (departemen dari DB, akun dummy, dropdown, logout, tema, security header)
+
+Tanggal: 13 Desember 2026 · Branch: `revisi-verifikasi-internal`
+Semua angka di bawah berasal dari perintah yang **dijalankan**: build produksi (`next build` + `next start`) dan `next dev`,
+PostgreSQL 16 lokal, uji browser Playwright/Chromium (perangkat **diemulasikan**). Bukti: `test-screenshots/revisi-5/`.
+**Belum diuji di URL production Vercel** (tidak dapat dijangkau dari lingkungan saya) → **Grade A belum bisa diklaim**;
+hasil header di bawah adalah audit lokal dengan kriteria securityheaders.com.
+
+## 0. Error "column dept_id does not exist" (screenshot Anda) — penyebab & perbaikan
+**Penyebab:** kode revisi 4 membaca kolom `users.dept_id`, tetapi database Anda masih berstruktur revisi 3 karena
+`npm run db:migrate` belum dijalankan setelah mengganti kode. Kodenya benar; urutan setup yang terlewat.
+**Perbaikan (akar masalah, bukan menyembunyikan error):** `src/server/schema.ts` — sebelum query pertama, aplikasi
+memeriksa katalog Postgres; bila tabel/kolom/trigger belum ada, `db/schema.sql` (idempoten, tanpa DROP tabel/hapus data)
+dijalankan otomatis dalam satu transaksi berkunci. Diuji pada salinan database bergaya revisi 3 (lihat bagian 5).
+
+## 1. Perubahan yang diterapkan
+| # | Permintaan | Hasil |
+|---|---|---|
+| 1 | Hapus Master Data Departemen, data tetap di DB, dropdown dari DB | Menu, halaman `/master/departemen` (kini 404) dan API ubah departemen dihapus. Tabel `departemen` (35 baris) **tidak disentuh**. Daftar departemen statis di kode (`DEPARTEMEN`, `ADM_LABEL`) **dihapus**: seed, registrasi (departemen asal = departemen admin dari DB) dan dropdown membaca tabel `departemen`. Relasi `users/employees.dept_id` tetap (FK). |
+| 2 | Akun dummy ≥1 per departemen, hash, idempoten, dokumentasi | **47 akun** (2 Admin, 3 Kurir, 42 Penerima), semua 35 departemen terisi, 8 departemen punya 2 akun. Password `demo123` disimpan bcrypt. Baru: `npm run db:seed:users` → hanya menambah yang belum ada (`ON CONFLICT DO NOTHING`), dijalankan 2× = 0 duplikat. Tabel akun lengkap di README. |
+| 3 | Semua dropdown responsif | 16 `<select>` di 7 halaman + 2 combobox (Departemen Tujuan, Penerima): tinggi ≥44px & font 16px di HP (mencegah zoom iOS), tidak keluar layar, opsi ikut tema gelap (`color-scheme`). Combobox: posisi otomatis (buka ke atas bila ruang bawah sempit, tinggi menyesuaikan layar/keyboard), opsi ≥48px di layar sentuh, navigasi keyboard + ARIA. |
+| 4 | Tombol Logout | Efek hover (desktop), tekan/pressed (`scale .97` + warna merah lembut) di semua perangkat, fokus keyboard, status "Keluar…" dengan spinner, tanpa hover "lengket" di layar sentuh. Proses: cookie sesi dihapus server, `sessionStorage` dibersihkan, `location.replace('/login')`; halaman dari back/forward cache dimuat ulang. |
+| 5 | Diagonal circular reveal tema | View Transitions API bawaan browser (tanpa library): lingkaran membesar dari **pojok kiri bawah** sampai menutup pojok kanan atas, 650 ms. Tanpa kedipan (satu snapshot). Fallback transisi warna untuk browser lama; **tanpa animasi** bila `prefers-reduced-motion`. |
+| 6 | QA menyeluruh | Lihat bagian 3–5. |
+| 7 | Security header | Audit + skrip `npm run check:headers -- https://<domain>` untuk memeriksa production. Lihat bagian 6. |
+| + | Error `dept_id` (screenshot) | Migrasi skema otomatis & aman (bagian 0). |
+
+## 2. File diubah / ditambah
+**Baru:** `src/server/schema.ts` (pemeriksa & migrasi skema otomatis), `scripts/seed-users.ts`, `scripts/check-headers.mjs`,
+`tests/e2e/final5.cjs`.
+**Dihapus:** `src/app/(app)/master/departemen/page.tsx`.
+**Diubah:** `src/server/db.ts`, `src/server/seed.ts`, `src/server/actions.ts`, `src/app/api/master/[kind]/route.ts`,
+`src/app/api/master/[kind]/[id]/route.ts`, `src/lib/shared.ts`, `src/lib/icons.tsx`, `src/components/Shell.tsx`,
+`src/components/AppProvider.tsx`, `src/components/ui.tsx` (`useDropFit`), `src/components/pages/MasterPage.tsx`,
+`src/components/pages/RegistrationPage.tsx`, `src/app/globals.css`, `next.config.mjs` (schema.sql ikut dibundel ke Vercel),
+`package.json` (skrip `db:seed:users`, `check:headers`), `scripts/seed.ts`, `tests/e2e/master.cjs`, `ui4.cjs`, `run-all.cjs`,
+`README.md`, `DEPLOYMENT.md`, `SECURITY.md`. **Struktur database tidak diubah** pada revisi ini.
+
+## 3. Build, lint, TypeScript
+| Pemeriksaan | Hasil |
+|---|---|
+| `npx tsc --noEmit` | 0 error (`tsc-output.txt`) |
+| `npm run lint` | 0 error, 0 warning (`lint-output.txt`) |
+| `npm run build` | sukses |
+| Unit test verifikasi | 13/13 PASS |
+| E2E Playwright (10 suite) di repo | **264/264 PASS**, 0 error/warning konsol (`e2e-output-repo.txt`) |
+| Salinan bersih ZIP: `npm ci` → lint → build → migrasi + seed DB kosong → E2E | __ZIP__ |
+
+## 4. Responsive & tema (emulasi Chromium)
+360×740, 390×844 (HP), 820×1180 (tablet), 1440×900 (laptop), 1920×1080 (TV); terang & gelap:
+semua dropdown di dalam layar dan ≥44px di perangkat sentuh, **0 horizontal overflow** di 7 halaman, popup profil/Logout
+di dalam layar, combobox tidak terpotong. Circular reveal terukur `circle(0px at 0px 860px)` → `circle(1543px at 0px 860px)`
+(pojok kiri bawah → menutup pojok kanan atas). Screenshot: `r5-*.png`.
+
+## 5. Database & autentikasi
+- Database bergaya revisi 3 (tanpa `dept_id`/tabel departemen) + `next dev` (kasus Anda): migrasi otomatis berjalan sekali,
+  6 halaman 200 tanpa error, 0 console error, **24 dokumen & semua user tetap**, 0 user tanpa `dept_id`
+  (`r5-dev-db-lama-dashboard.png`).
+- `db:seed:users` ke DB lama: 8 akun ditambah, 39 dilewati; diulang: 0 ditambah. 0 duplikat username, 0 password plaintext.
+- Login 8 akun dari 7 departemen (TKO form, TKO via DOF, TKNO; Admin, Kurir, Penerima): profil menampilkan peran &
+  departemen dari DB; respons `/api/state` tanpa hash/secret; non-admin tidak bisa membuka Registrasi.
+- Logout (HP & laptop): cookie sesi terhapus, tombol Back tetap di `/login`, `/dashboard` → `/login`, API → 401.
+- Trigger DB menolak role ADMIN untuk user non-ADM (diuji dengan `UPDATE` langsung).
+
+## 6. Audit security header (lokal, build produksi)
+Semua respons (HTML, redirect, API, file statis, wasm, 404) memuat: `Strict-Transport-Security` (2 tahun,
+includeSubDomains), `Content-Security-Policy` (nonce + `strict-dynamic`, tanpa `unsafe-eval`, tanpa wildcard,
+`frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (kamera hanya origin sendiri), plus COOP, CORP,
+`X-Powered-By` dimatikan. `npm run check:headers` → **perkiraan grade A di semua respons** (`header-audit-lokal.txt`);
+satu-satunya catatan: localhost bukan HTTPS.
+
+## 7. Yang belum / perlu Anda lakukan
+1. **Grade A resmi belum terverifikasi**: jalankan `npm run check:headers -- https://<domain>` dan securityheaders.com
+   setelah deploy. A+ kemungkinan tidak tercapai karena `style-src-attr 'unsafe-inline'` (atribut style React) dan
+   `'wasm-unsafe-eval'` (pemindai barcode/wajah). Keduanya dibutuhkan fitur.
+2. **Uji perangkat asli**: semua uji memakai emulasi Chromium. Safari iOS/Firefox dan TV asli belum diuji. Circular reveal
+   memerlukan View Transitions (Chrome/Edge 111+, Safari 18+, Firefox 144+); browser lain memakai fallback.
+3. **Pencabutan sesi**: sesi JWT tidak punya daftar pencabutan di server (lihat SECURITY.md 4b).
+4. **Jangan `db:seed` di production** (mengosongkan data). Untuk staging gunakan `db:seed:users`. Akun dummy ber-password
+   sama tidak boleh ada di production.
+5. Direktorat/kompartemen belum ada di sistem.
+
+---
+
 # Laporan Revisi 4 DOTS — Master Departemen, Role, Responsif, Tema & Grafik
 
 Tanggal: 12 Desember 2026 · Branch: `revisi-verifikasi-internal`

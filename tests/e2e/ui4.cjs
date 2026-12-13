@@ -65,20 +65,25 @@ module.exports = async function ui4Suite(br, bag) {
     await ctx.close();
   }
 
-  // ── Tema: transisi halus, preferensi tersimpan, reduced-motion dihormati ──
+  // ── Tema: diagonal circular reveal dari pojok kiri bawah, preferensi tersimpan, reduced-motion dihormati ──
   for (const reduced of [false, true]) {
     const ctx = await br.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: reduced ? 'reduce' : 'no-preference' }), p = await ctx.newPage();
     watch(p, 'ui4-tema', bag);
     await login(p, 'rina.marlina', 'PISMART');
     const before = await p.evaluate(() => document.documentElement.dataset.theme || 'light');
     await p.getByRole('button', { name: 'Ganti Tema' }).click();
-    const during = await p.evaluate(() => document.documentElement.classList.contains('theme-anim'));
-    await p.waitForTimeout(500);
-    const after = await p.evaluate(() => ({ th: document.documentElement.dataset.theme, cls: document.documentElement.classList.contains('theme-anim'), ls: localStorage.getItem('dots_theme') }));
+    await p.waitForTimeout(120);
+    const mid = await p.evaluate(() => ({ vt: document.documentElement.classList.contains('vt-theme'),
+      anim: document.getAnimations().map(a => { try { return JSON.stringify(a.effect.getKeyframes().map(k => k.clipPath)) + '|' + a.effect.pseudoElement; } catch { return ''; } }).filter(x => /circle/.test(x)) }));
+    if (!reduced) await p.screenshot({ path: `${OUT}/r5-tema-reveal-tengah.png` });
+    await p.waitForTimeout(900);
+    const after = await p.evaluate(() => ({ th: document.documentElement.dataset.theme, vt: document.documentElement.classList.contains('vt-theme'), ls: localStorage.getItem('dots_theme') }));
     await p.reload({ waitUntil: 'networkidle' });
     const kept = await p.evaluate(() => document.documentElement.dataset.theme);
-    if (!reduced) t(during && !after.cls && after.th !== before && after.ls === after.th && kept === after.th, `Ganti tema: transisi aktif sementara lalu dilepas, preferensi "${after.th}" tersimpan & tetap setelah reload`);
-    else t(!during && after.th !== before, 'prefers-reduced-motion: tema berganti tanpa animasi transisi');
+    if (!reduced) {
+      const a = mid.anim[0] || '', okDir = /circle\(0px at 0px 860px\)/.test(a) && /circle\(\d+px at 0px 860px\)/.test(a) && /view-transition-new\(root\)/.test(a);
+      t(mid.vt && okDir && !after.vt && after.th !== before && after.ls === after.th && kept === after.th, `Ganti tema: circular reveal dari pojok kiri bawah (${a.slice(0, 70)}…), tema "${after.th}" tersimpan & tetap setelah reload`);
+    } else t(!mid.vt && !mid.anim.length && after.th !== before, 'prefers-reduced-motion: tema berganti langsung tanpa animasi');
     await p.evaluate(() => { localStorage.setItem('dots_theme', 'light'); });
     await ctx.close();
   }

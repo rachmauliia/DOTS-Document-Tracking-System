@@ -122,6 +122,20 @@ Telegram Bot API, webhook Telegram, dan layanan pesan eksternal **tidak dipakai 
 - Batasan: trigger tidak mengoreksi admin lama yang sudah ada sebelum migrasi; periksa dengan query di
   `DEPLOYMENT.md` bagian 0.
 
+## 4b. Revisi 5: sesi, data sensitif, header
+- **Logout** menghapus cookie `dots_session` & `dots_pre` di server, membersihkan `sessionStorage`, lalu
+  `location.replace('/login')` (riwayat diganti, tombol Back tidak kembali ke halaman ber-login). Halaman yang dipulihkan
+  dari back/forward cache dimuat ulang sehingga server memeriksa sesi lagi. Diuji: setelah logout `/dashboard` → `/login`,
+  `/api/state` → 401.
+- Batasan yang tersisa: token sesi berbentuk JWT tanpa daftar pencabutan di server. Cookie dihapus saat logout, tetapi
+  salinan token yang dicuri sebelum logout tetap berlaku sampai kedaluwarsa. Mitigasi saat ini: cookie HttpOnly+Secure+
+  SameSite, dan peran dibaca ulang dari database tiap request. Pencabutan penuh butuh kolom versi sesi (perubahan skema).
+- **Data ke klien**: respons `/api/state` diuji untuk 8 akun dari 7 departemen: tidak memuat `password_hash`, hash bcrypt,
+  secret, maupun daftar karyawan untuk non-admin.
+- **Migrasi otomatis** (`src/server/schema.ts`) hanya menjalankan `db/schema.sql` milik aplikasi (bukan input pengguna),
+  dalam transaksi berkunci; bisa dimatikan dengan `DOTS_AUTO_MIGRATE=false`.
+- **Header**: lihat bagian 1; audit `npm run check:headers -- https://<domain>`.
+
 ## 5. Yang WAJIB dilakukan di luar kode
 
 1. **Ganti password semua akun.** Semua akun memakai `demo123`, yang tertulis di README. Tanpa ini, perbaikan lain

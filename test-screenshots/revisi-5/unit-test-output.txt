@@ -1,0 +1,17 @@
+
+> dots-nextjs@1.0.0 test:verification
+> tsx tests/verification.test.ts
+
+PASS 6 digit numeric
+PASS same code within the 60s window
+PASS new code at 60s
+PASS countdown: expiresAt = t0+60s
+PASS current code accepted
+PASS previous code rejected after expiry (flagged expired_code)
+PASS code from 2 windows ago rejected as wrong
+PASS challenge expires after 5 min
+PASS other nonce => different codes
+PASS consecutive codes never equal (20k windows)
+PASS codes look random (unique ratio > 0.98)
+PASS non-digit / short input rejected
+PASS period is 60

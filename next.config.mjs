@@ -32,6 +32,8 @@ const nextConfig = {
   poweredByHeader: false, // sembunyikan "X-Powered-By: Next.js"
   productionBrowserSourceMaps: false,
   serverExternalPackages: ['pg', 'bcryptjs'],
+  // db/schema.sql dibaca saat runtime oleh migrasi otomatis (src/server/schema.ts): ikut dibundel ke fungsi Vercel.
+  outputFileTracingIncludes: { '/**/*': ['./db/schema.sql'] },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

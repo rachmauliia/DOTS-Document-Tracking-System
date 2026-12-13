@@ -1,0 +1,289 @@
+
+# Login, penyedia, dan pop-up nomor verifikasi
+  PASS desktop: deskripsi login ≤2 kalimat & menyebut PT Pupuk Kujang ("Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang.")
+  PASS desktop: pilihan tipe akun TKO & TKNO tampil (TKO default)
+  PASS desktop: TKO → 4 tombol "Sign in with …"
+  PASS desktop: login di tengah vertikal (selisih 105px, konten lebih tinggi dari layar)
+  PASS desktop: login di tengah horizontal, tanpa scroll horizontal
+  PASS desktop: lebar kartu ringkas (400px ≤ 420)
+  PASS desktop: TKNO → info non-organik + form Username TKNO
+  PASS desktop: tombol Sign In ≥44px (mudah disentuh)
+  PASS layar penyedia ESS/MSS/SAP: judul, info, tombol Back
+  PASS layar penyedia PISMART/Identik: judul, info, tombol Back
+  PASS akun TKNO ditolak di layar penyedia (bukan simulasi: dicek server)
+  PASS password salah ditolak server
+  PASS layar penyedia DOF: judul, info, tombol Back
+  PASS layar penyedia DEMPLON: judul, info, tombol Back
+  PASS akun TKO di form TKNO ditolak server & diarahkan ke tipe TKO
+  PASS desktop: nomor verifikasi 6 digit tampil di pop-up
+  PASS desktop: layar verifikasi tidak menampilkan nomor telepon ("Ketik nomor 6 digit pada pop-up di atas untuk akun rina.marlina.")
+  PASS desktop: layar verifikasi di tengah & tanpa scroll horizontal
+  PASS desktop: pop-up tidak menutupi form & di dalam layar
+  PASS desktop: pop-up berbentuk pill
+  PASS hitung mundur berjalan (59s → 57s)
+  PASS nomor berganti otomatis tanpa reload (212795 → 175606)
+  PASS nomor lama ditolak server
+  PASS nomor yang berlaku → masuk dashboard
+  PASS tablet: deskripsi login ≤2 kalimat & menyebut PT Pupuk Kujang ("Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang.")
+  PASS tablet: pilihan tipe akun TKO & TKNO tampil (TKO default)
+  PASS tablet: TKO → 4 tombol "Sign in with …"
+  PASS tablet: login di tengah vertikal (selisih 0px)
+  PASS tablet: login di tengah horizontal, tanpa scroll horizontal
+  PASS tablet: lebar kartu ringkas (400px ≤ 420)
+  PASS tablet: TKNO → info non-organik + form Username TKNO
+  PASS tablet: tombol Sign In ≥44px (mudah disentuh)
+  PASS tablet: nomor verifikasi 6 digit tampil di pop-up
+  PASS tablet: layar verifikasi tidak menampilkan nomor telepon ("Ketik nomor 6 digit pada pop-up di atas untuk akun dewi.lestari.")
+  PASS tablet: layar verifikasi di tengah & tanpa scroll horizontal
+  PASS tablet: pop-up tidak menutupi form & di dalam layar
+  PASS tablet: pop-up berbentuk pill
+  PASS mobile: deskripsi login ≤2 kalimat & menyebut PT Pupuk Kujang ("Masuk ke DOTS, sistem pelacakan dokumen digital PT Pupuk Kujang.")
+  PASS mobile: pilihan tipe akun TKO & TKNO tampil (TKO default)
+  PASS mobile: TKO → 4 tombol "Sign in with …"
+  PASS mobile: login di tengah vertikal (selisih 117px, konten lebih tinggi dari layar)
+  PASS mobile: login di tengah horizontal, tanpa scroll horizontal
+  PASS mobile: lebar kartu ringkas (366px ≤ 420)
+  PASS mobile: TKNO → info non-organik + form Username TKNO
+  PASS mobile: tombol Sign In ≥44px (mudah disentuh)
+  PASS mobile: nomor verifikasi 6 digit tampil di pop-up
+  PASS mobile: layar verifikasi tidak menampilkan nomor telepon ("Ketik nomor 6 digit pada pop-up di atas untuk akun agus.prasetyo.")
+  PASS mobile: layar verifikasi di tengah & tanpa scroll horizontal
+  PASS mobile: pop-up tidak menutupi form & di dalam layar
+  PASS mobile: pop-up berbentuk pill
+
+# Dropdown notifikasi
+  PASS rina.marlina: klik lonceng membuka dropdown, tidak pindah halaman
+  PASS rina.marlina: dropdown tidak terpotong viewport
+  PASS 1440px: panel ringkas, bukan layar penuh (380×560 dari 1440×900)
+  PASS 1440px: daftar bisa di-scroll di dalam panel, tanpa scroll horizontal
+  PASS rina.marlina: 6 notifikasi terbaru
+  PASS rina.marlina: tidak ada item ganda (key unik per id)
+  PASS rina.marlina: klik di luar menutup
+  PASS rina.marlina: Escape menutup
+  PASS rina.marlina: tombol tutup menutup
+  PASS rina.marlina: klik notifikasi membuka detail dokumen terkait
+  PASS rina.marlina: jumlah belum dibaca turun (15 → 14)
+  PASS rina.marlina: status dibaca tersimpan di database
+  PASS rina.marlina: "Lihat Semua Notifikasi" → /notifikasi
+  PASS dewi.lestari: klik lonceng membuka dropdown, tidak pindah halaman
+  PASS dewi.lestari: dropdown tidak terpotong viewport
+  PASS 820px: panel ringkas, bukan layar penuh (360×520 dari 820×1180)
+  PASS 820px: daftar bisa di-scroll di dalam panel, tanpa scroll horizontal
+  PASS dewi.lestari: 6 notifikasi terbaru
+  PASS dewi.lestari: tidak ada item ganda (key unik per id)
+  PASS dewi.lestari: klik di luar menutup
+  PASS dewi.lestari: Escape menutup
+  PASS dewi.lestari: tombol tutup menutup
+  PASS dewi.lestari: klik notifikasi membuka detail dokumen terkait
+  PASS dewi.lestari: jumlah belum dibaca turun (2 → 1)
+  PASS dewi.lestari: status dibaca tersimpan di database
+  PASS dewi.lestari: "Lihat Semua Notifikasi" → /notifikasi
+  PASS eko.prabowo: klik lonceng membuka dropdown, tidak pindah halaman
+  PASS eko.prabowo: dropdown tidak terpotong viewport
+  PASS 390px: panel ringkas, bukan layar penuh (360×460 dari 390×844)
+  PASS 390px: daftar bisa di-scroll di dalam panel, tanpa scroll horizontal
+  PASS eko.prabowo: 6 notifikasi terbaru
+  PASS eko.prabowo: tidak ada item ganda (key unik per id)
+  PASS eko.prabowo: klik di luar menutup
+  PASS eko.prabowo: Escape menutup
+  PASS eko.prabowo: tombol tutup menutup
+  PASS eko.prabowo: klik notifikasi membuka detail dokumen terkait
+  PASS eko.prabowo: jumlah belum dibaca turun (5 → 4)
+  PASS eko.prabowo: status dibaca tersimpan di database
+  PASS eko.prabowo: "Lihat Semua Notifikasi" → /notifikasi
+
+# Handover: tombol konsisten & tanpa Scan QR di sisi kurir
+  PASS 1440: halaman Handover kurir tanpa tombol Scan QR
+  PASS 1440 Table: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1440 Table: lebar tombol aksi sama (184px)
+  PASS 1440 List: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1440 Cards: 4 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1440: modal Bukti Penyerahan tanpa Scan QR, alur foto/wajah tetap
+  PASS 1024: halaman Handover kurir tanpa tombol Scan QR
+  PASS 1024 Table: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1024 List: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1024 Cards: 4 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 1024: modal Bukti Penyerahan tanpa Scan QR, alur foto/wajah tetap
+  PASS 390: halaman Handover kurir tanpa tombol Scan QR
+  PASS 390 Table: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 390 List: 6 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 390 Cards: 4 tombol, tinggi 36px, font 13px, radius 8px, teks 1 baris
+  PASS 390: modal Bukti Penyerahan tanpa Scan QR, alur foto/wajah tetap
+
+# Pemindai barcode multi-format (Registrasi)
+  PASS tanpa kamera: pesan jelas + tombol Coba lagi + opsi baca dari gambar
+  PASS aztec-rot90.jpg: terbaca DOTS-AZ-0101 (632 ms)
+  PASS aztec.jpg: terbaca DOTS-AZ-0101 (528 ms)
+  PASS codabar-rot90.jpg: terbaca A40156B (530 ms)
+  PASS codabar.jpg: terbaca A40156B (545 ms)
+  PASS code128-rot90.jpg: terbaca KJG-REG-2026 (562 ms)
+  PASS code128.jpg: terbaca KJG-REG-2026 (564 ms)
+  PASS code39-rot90.jpg: terbaca DOC12345L (548 ms)
+  PASS code39.jpg: terbaca DOC12345L (562 ms)
+  PASS code93-rot90.jpg: terbaca DOC93 (561 ms)
+  PASS code93.jpg: terbaca DOC93 (709 ms)
+  PASS datamatrix-rot90.jpg: terbaca DOTS-DM-0101 (524 ms)
+  PASS datamatrix.jpg: terbaca DOTS-DM-0101 (532 ms)
+  PASS ean13-rot90.jpg: terbaca 8991234567891 (551 ms)
+  PASS ean13.jpg: terbaca 8991234567891 (560 ms)
+  PASS ean8-rot90.jpg: terbaca 12345670 (528 ms)
+  PASS ean8.jpg: terbaca 12345670 (547 ms)
+  PASS itf-rot90.jpg: terbaca 12345678 (541 ms)
+  PASS itf.jpg: terbaca 12345678 (531 ms)
+  PASS nocode.jpg: gambar tanpa kode → pesan "tidak dikenali" (456 ms)
+  PASS pdf417-rot90.jpg: terbaca DOTS-PDF-0101 (546 ms)
+  PASS pdf417.jpg: terbaca DOTS-PDF-0101 (544 ms)
+  PASS qr-teks-bebas.jpg: isi bukan ID dokumen → isi tetap ditampilkan + pesan belum terdaftar, tidak dianggap ID valid (558 ms)
+  PASS qr-terdaftar.jpg: ID dokumen yang sudah ada → dicocokkan ke database, tampil "sudah terdaftar" + Lihat Dokumen (541 ms)
+  PASS tombol Lihat Dokumen membuka detail dokumen yang cocok
+  PASS qr-url.jpg: terbaca DOTS-STK-0777 (545 ms)
+  PASS two-qr-rotated.jpg: 2 QR miring dalam satu foto → keduanya terdeteksi, pengguna memilih (230 ms)
+  PASS kode terpilih (DOTS-STK-0502) otomatis mengisi form registrasi
+  PASS upca-rot90.jpg: terbaca 012345678905 (561 ms)
+  PASS upca.jpg: terbaca 012345678905 (545 ms)
+  PASS upce-rot90.jpg: terbaca 01234565 (532 ms)
+  PASS upce.jpg: terbaca 01234565 (544 ms)
+
+# Kamera langsung (kamera palsu Chromium)
+  PASS kamera: two-qr-rotated.jpg terbaca langsung dari video (726 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (two-qr-rotated.jpg)
+  PASS kamera: code128-rot90.jpg terbaca langsung dari video (1163 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (code128-rot90.jpg)
+  PASS kamera: code93.jpg terbaca langsung dari video (1132 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (code93.jpg)
+  PASS kamera: upce-rot90.jpg terbaca langsung dari video (1192 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (upce-rot90.jpg)
+  PASS kamera: ean13.jpg terbaca langsung dari video (1189 ms)
+  PASS kamera: stream dimatikan setelah kode terbaca (ean13.jpg)
+  PASS kamera: menutup modal menghentikan kamera
+  PASS kamera: tombol Hentikan/Aktifkan Kamera bekerja 3× berturut-turut, stream benar-benar mati saat dihentikan
+  PASS kamera: modal pemindai muat di layar ponsel 390px tanpa scroll horizontal
+  INFO wajah: 6 peringatan kuning bawaan MediaPipe/Chromium (WebGL), bukan error: gl_context.cc:1136] OpenGL error checking is disabled | inference_feedback_manager.cc:121] Feedback manager requires a model w | [.WebGL-0xc9403b4d800]GL Driver Message (OpenGL, Performance, GL_CLOSE
+  PASS wajah: detektor MediaPipe berjalan (status "Wajah belum terdeteksi"), 0 console error (log TFLite tercatat sbg info: 1)
+  PASS wajah: Batal menghentikan kamera
+  PASS wajah: scan wajah dapat dibuka ulang (pemakaian berulang)
+  PASS wajah: menutup modal menghentikan kamera
+
+# Grafik dashboard interaktif
+  PASS 1440: default 7 hari → 7 batang
+  PASS 1440: tooltip saat hover
+  PASS 1440: tooltip semua batang di dalam grafik, tidak terpotong & tidak menutupi batang
+  PASS 1440: klik batang → detail 1 aktivitas sesuai data
+  PASS 1440: klik item detail membuka dokumen
+  PASS 1440: 30 hari → 30 batang
+  PASS 1440: mingguan → 5 batang
+  PASS 1440: 90 hari → 13 minggu
+  PASS 1440: toggle legenda (67 → 43)
+  PASS 1440: filter jenis aktivitas
+  PASS 1440: filter status dokumen (Selesai → 27)
+  PASS 1440: klik komposisi → detail jenis
+  PASS 1440: rentang kosong → empty state (tanpa data dummy)
+  PASS 1440: reset filter
+  PASS 1440: dapat dioperasikan keyboard
+  PASS 1440: responsif tanpa scroll horizontal
+  PASS 820: default 7 hari → 7 batang
+  PASS 820: tooltip saat hover
+  PASS 820: tooltip semua batang di dalam grafik, tidak terpotong & tidak menutupi batang
+  PASS 820: klik batang → detail 1 aktivitas sesuai data
+  PASS 820: klik item detail membuka dokumen
+  PASS 820: 30 hari → 30 batang
+  PASS 820: mingguan → 5 batang
+  PASS 820: 90 hari → 13 minggu
+  PASS 820: toggle legenda (67 → 43)
+  PASS 820: filter jenis aktivitas
+  PASS 820: filter status dokumen (Selesai → 27)
+  PASS 820: klik komposisi → detail jenis
+  PASS 820: rentang kosong → empty state (tanpa data dummy)
+  PASS 820: reset filter
+  PASS 820: dapat dioperasikan keyboard
+  PASS 820: responsif tanpa scroll horizontal
+  PASS 390: default 7 hari → 7 batang
+  PASS 390: tooltip saat hover
+  PASS 390: tooltip semua batang di dalam grafik, tidak terpotong & tidak menutupi batang
+  PASS 390: klik batang → detail 1 aktivitas sesuai data
+  PASS 390: klik item detail membuka dokumen
+  PASS 390: 30 hari → 30 batang
+  PASS 390: mingguan → 5 batang
+  PASS 390: 90 hari → 13 minggu
+  PASS 390: toggle legenda (67 → 43)
+  PASS 390: filter jenis aktivitas
+  PASS 390: filter status dokumen (Selesai → 27)
+  PASS 390: klik komposisi → detail jenis
+  PASS 390: rentang kosong → empty state (tanpa data dummy)
+  PASS 390: reset filter
+  PASS 390: dapat dioperasikan keyboard
+  PASS 390: responsif tanpa scroll horizontal
+  PASS sentuh: ketuk batang → tooltip tampil (detail belum dibuka)
+  PASS sentuh: ketuk kedua → detail aktivitas
+  PASS sentuh: ketuk di luar grafik → tooltip tertutup
+
+# Master Data – ID otomatis
+  PASS /master/jenis: field ID terisi otomatis (JD-006), read-only, tidak bisa diketik, tanpa teks keterangan
+  PASS /master/jenis: data baru tersimpan di database dengan ID JD-006
+  PASS /master/jenis: keterangan panjang di bagian bawah sudah dihapus
+  PASS /master/kurir: field ID terisi otomatis (KR-004), read-only, tidak bisa diketik, tanpa teks keterangan
+  PASS Pilihan departemen kurir bisa dicari ("keu" → 1 hasil) dan tidak memuat ADM
+  PASS /master/kurir: data baru tersimpan di database dengan ID KR-004
+  PASS /master/kurir: keterangan panjang di bagian bawah sudah dihapus
+  PASS Menu/halaman Master Departemen sudah tidak ada (status 404)
+  PASS Server menolak kurir dari ADM (400: Pengguna Dept. Administrasi Korporat berperan Admin, bukan kurir. Pilih departemen lain.); API ubah departemen sudah tidak ada (404)
+  PASS Database: 35 departemen tetap tersimpan, 0 departemen tanpa user
+  PASS DB menolak role ADMIN untuk user non-ADM ("Peran admin hanya untuk pengguna Dept. Administrasi Korporat (ADM)."); semua admin ber-dept DEP-05
+  PASS 3 penyimpanan bersamaan → 3 ID berbeda (JD-007, JD-008, JD-009), ID dari klien diabaikan
+
+# Revisi 4 – UI responsif, role, tema & grafik
+  PASS Login TKO menampilkan form Username TKO + Password, 4 metode login tetap tersedia
+  PASS Tombol Back: area sentuh 91×44px, ikon 20px, stroke 2.4, aria-label "Kembali"
+  PASS Tombol Back punya indikator fokus keyboard
+  PASS android-390: popup profil di dalam layar, Logout satu baris (ikon di kiri teks), tinggi 44px
+  PASS android-390: angka Indikator Penting proporsional (15/15/15/15px, sebelumnya lebih besar)
+  PASS tablet-820: popup profil di dalam layar, Logout satu baris (ikon di kiri teks), tinggi 44px
+  PASS laptop-1440: popup profil di dalam layar, Logout satu baris (ikon di kiri teks), tinggi 44px
+  PASS laptop-1440: angka Indikator Penting proporsional (16/16/16/16px, sebelumnya lebih besar)
+  PASS tv-1920: popup profil di dalam layar, Logout satu baris (ikon di kiri teks), tinggi 46px
+  PASS /handover (390px): 6 badge status satu baris (maks 22px), bukan tombol
+  PASS /tracking (390px): 18 badge status satu baris (maks 22px), bukan tombol
+  PASS /dashboard (390px): 19 badge status satu baris (maks 22px), bukan tombol
+  PASS Ganti tema: circular reveal dari pojok kiri bawah (["circle(0px at 0px 860px)","circle(1543px at 0px 860px)"]|::view-tran…), tema "dark" tersimpan & tetap setelah reload
+  PASS prefers-reduced-motion: tema berganti langsung tanpa animasi
+  PASS Report desktop: hover batang jenis → sorot + tooltip "3 dokumen · 13% dari 24"
+  PASS Report desktop: hover donut → tengah menampilkan 5 · 21% · Dokumen Didaftarkan (data asli: Dokumen Didaftarkan: 5 dokumen (21%))
+  PASS Report android: ketuk batang jenis → sorot + tooltip "3 dokumen · 13% dari 24"
+  PASS Report android: ketuk donut → tengah menampilkan 5 · 21% · Dokumen Didaftarkan (data asli: Dokumen Didaftarkan: 5 dokumen (21%))
+  PASS Departemen Tujuan bisa dicari ("tata kelola" → Fungsional Tata Kelola & Kepatuhan (TKK)DEP-35)
+  PASS Penerima terfilter sesuai departemen (2 karyawan: Hadi KusnadiFungsional Tata Kelola & Kepatuhan (TKK); Maya PutriFungsional Tata )
+
+# Revisi 5 – dropdown, logout, akun per departemen, overflow
+  PASS hp-360 light: 16 dropdown di 7 halaman di dalam layar, ≥44px, font ≥16px (HP)
+  PASS hp-360 light: tanpa horizontal overflow
+  PASS android-390 light: 16 dropdown di 7 halaman di dalam layar, ≥44px, font ≥16px (HP)
+  PASS android-390 light: tanpa horizontal overflow
+  PASS android-390 dark: 16 dropdown di 7 halaman di dalam layar, ≥44px, font ≥16px (HP)
+  PASS android-390 dark: tanpa horizontal overflow
+  PASS android-390 dark: daftar opsi dropdown ikut tema gelap (latar rgb(17, 27, 23), color-scheme dark)
+  PASS tablet-820 light: 16 dropdown di 7 halaman di dalam layar, ≥44px, font ≥16px (HP)
+  PASS tablet-820 light: tanpa horizontal overflow
+  PASS laptop-1440 light: 16 dropdown di 7 halaman di dalam layar
+  PASS laptop-1440 light: tanpa horizontal overflow
+  PASS laptop-1440 dark: 16 dropdown di 7 halaman di dalam layar
+  PASS laptop-1440 dark: tanpa horizontal overflow
+  PASS laptop-1440 dark: daftar opsi dropdown ikut tema gelap (latar rgb(17, 27, 23), color-scheme dark)
+  PASS android-390: daftar combobox selalu di dalam layar; membuka ke atas bila ruang bawah < 200px, selain itu ke bawah, opsi ≥44px (#dpt/bawah:atas 446–726, #dpt/atas:bawah 327–607, #pnr/bawah:atas 446–726)
+  PASS android-390: combobox departemen bisa dipakai dengan keyboard (terpilih "Dept. Keuangan (KEU)")
+  PASS laptop-1440: daftar combobox selalu di dalam layar; membuka ke atas bila ruang bawah < 200px, selain itu ke bawah (#dpt/bawah:atas 391–671, #dpt/atas:bawah 323–603, #pnr/bawah:bawah 638–892)
+  PASS laptop-1440: combobox departemen bisa dipakai dengan keyboard (terpilih "Dept. Keuangan (KEU)")
+  PASS android-390: Logout punya efek tekan (matrix(0.97, 0, 0, 0.97, 0, 0), latar rgb(254, 226, 226))
+  PASS android-390: setelah Logout cookie sesi terhapus [kosong], Back tetap di /login, /dashboard → /login, API 401
+  PASS laptop-1440: Logout punya efek tekan (matrix(0.97, 0, 0, 0.97, 0, 0), latar rgb(254, 226, 226))
+  PASS laptop-1440: setelah Logout cookie sesi terhapus [kosong], Back tetap di /login, /dashboard → /login, API 401
+  PASS Login 8/8 akun dummy dari 7 departemen (TKO form, TKO via DOF, TKNO): profil menampilkan peran & departemen dari DB, tanpa hash/secret di respons, non-admin tidak bisa ke Registrasi
+
+# Konsol bersih di semua halaman (3 peran)
+  PASS rina.marlina: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+  PASS eko.prabowo: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+  PASS agus.prasetyo: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+  PASS maya.putri: 0 error/warning konsol, 0 CSP, 0 hidrasi, 0 HTTP 5xx di 9 halaman + navigasi sidebar
+
+# Konsol selama semua uji: 0 error/warning
+
+HASIL: 264/264 PASS

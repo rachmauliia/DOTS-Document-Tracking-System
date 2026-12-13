@@ -1,0 +1,43 @@
+
+307 http://localhost:3400/
+  Perkiraan grade: A
+  ✔ strict-transport-security: max-age=63072000; includeSubDomains
+  ✔ content-security-policy: default-src 'self'; script-src 'self' 'nonce-OGY4MDViNGYtZGIyMy00OGI3LTg4YmEtMTVkYjQ0YjkyO…
+  ✔ x-frame-options: DENY
+  ✔ x-content-type-options: nosniff
+  ✔ referrer-policy: strict-origin-when-cross-origin
+  ✔ permissions-policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), magnetometer=…
+  ⚠ bukan HTTPS: HSTS diabaikan browser (uji di URL production https://)
+
+200 http://localhost:3400/login
+  Perkiraan grade: A
+  ✔ strict-transport-security: max-age=63072000; includeSubDomains
+  ✔ content-security-policy: default-src 'self'; script-src 'self' 'nonce-Y2JlOWIwNTItMmI3MS00NjM3LWFlYmQtYTEzY2VhNjI2Y…
+  ✔ x-frame-options: DENY
+  ✔ x-content-type-options: nosniff
+  ✔ referrer-policy: strict-origin-when-cross-origin
+  ✔ permissions-policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), magnetometer=…
+  ⚠ bukan HTTPS: HSTS diabaikan browser (uji di URL production https://)
+
+200 http://localhost:3400/login
+  Perkiraan grade: A
+  ✔ strict-transport-security: max-age=63072000; includeSubDomains
+  ✔ content-security-policy: default-src 'self'; script-src 'self' 'nonce-NTFlOTA1ZjctNDZjMy00Yjk5LWI3M2YtMGFmOTE0ZjQ5Y…
+  ✔ x-frame-options: DENY
+  ✔ x-content-type-options: nosniff
+  ✔ referrer-policy: strict-origin-when-cross-origin
+  ✔ permissions-policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), magnetometer=…
+  ⚠ bukan HTTPS: HSTS diabaikan browser (uji di URL production https://)
+
+401 http://localhost:3400/api/state
+  Perkiraan grade: A
+  ✔ strict-transport-security: max-age=63072000; includeSubDomains
+  ✔ content-security-policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  ✔ x-frame-options: DENY
+  ✔ x-content-type-options: nosniff
+  ✔ referrer-policy: strict-origin-when-cross-origin
+  ✔ permissions-policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), magnetometer=…
+  ⚠ bukan HTTPS: HSTS diabaikan browser (uji di URL production https://)
+
+✔ Semua respons memuat 6 header wajib securityheaders.com.
+Konfirmasi akhir tetap di https://securityheaders.com (centang "Hide results" bila perlu).

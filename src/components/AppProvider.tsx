@@ -1,5 +1,6 @@
 'use client';
 import React, { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Ctx, type DotsCtx, type EvDraft, type ReviewOpts } from './ctx';
 import { DetailModal, EvidenceModal, IssueModal, KurirModal, ReviewModal } from './modals';
 import { ic } from '../lib/icons';
@@ -88,15 +89,37 @@ export default function AppProvider({ initial, children }: { initial: AppState; 
     });
   }, [st.docs, me, askReview, api, closeModal, refresh, toast, openDetail]);
 
+  /*
+   * Ganti tema dengan efek "diagonal circular reveal": tema baru muncul sebagai lingkaran yang membesar dari POJOK
+   * KIRI BAWAH sampai menutup pojok kanan atas. Memakai View Transitions API bawaan browser (tanpa library):
+   * browser memotret tampilan lama, menerapkan tema baru sekali saja, lalu menganimasikan clip-path snapshot baru,
+   * sehingga tidak ada kedipan atau warna yang berubah bertahap per komponen.
+   * - Browser tanpa View Transitions: fallback transisi warna singkat (kelas theme-anim).
+   * - prefers-reduced-motion: langsung berganti tanpa animasi.
+   */
   const toggleTheme = useCallback(() => {
     const root = document.documentElement, n = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    // Transisi halus hanya SELAMA pergantian tema (kelas dilepas lagi), agar interaksi lain tetap responsif.
-    // Pengguna yang memilih "kurangi gerakan" (prefers-reduced-motion) tidak mendapat animasi.
+    const apply = () => {
+      root.dataset.theme = n;
+      try { localStorage.setItem('dots_theme', n); } catch { /* abaikan */ }
+      flushSync(() => setDark(n === 'dark')); // ikon tombol tema ikut berganti di dalam snapshot yang sama
+    };
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!calm) { root.classList.add('theme-anim'); clearTimeout((window as any).__dotsThemeT); (window as any).__dotsThemeT = setTimeout(() => root.classList.remove('theme-anim'), 360); }
-    root.dataset.theme = n;
-    try { localStorage.setItem('dots_theme', n); } catch { /* abaikan */ }
-    setDark(n === 'dark');
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+    if (calm) { apply(); return; }
+    if (!doc.startViewTransition) {
+      root.classList.add('theme-anim'); clearTimeout((window as any).__dotsThemeT);
+      (window as any).__dotsThemeT = setTimeout(() => root.classList.remove('theme-anim'), 360);
+      apply(); return;
+    }
+    root.classList.add('vt-theme');
+    const t = doc.startViewTransition(apply);
+    t.ready.then(() => {
+      const w = window.innerWidth, h = window.innerHeight, r = Math.ceil(Math.hypot(w, h));
+      root.animate({ clipPath: [`circle(0px at 0px ${h}px)`, `circle(${r}px at 0px ${h}px)`] },
+        { duration: 650, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(() => { /* transisi dibatalkan browser: tema tetap sudah diterapkan */ });
+    t.finished.finally(() => root.classList.remove('vt-theme'));
   }, []);
 
   const value = useMemo<DotsCtx>(() => ({

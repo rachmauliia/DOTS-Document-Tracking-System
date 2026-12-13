@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, type ReactNode } from 'react';
+import React, { useLayoutEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ic } from '../lib/icons';
 import { useDots } from './ctx';
@@ -196,4 +196,27 @@ export function BackBtn({ onClick, label = 'Back', className = '' }: { onClick: 
       <span>{label}</span>
     </button>
   );
+}
+
+/**
+ * Posisi daftar dropdown (combobox) agar tidak keluar layar: buka ke bawah bila cukup ruang, ke atas bila tidak,
+ * dan tinggi maksimum disesuaikan dengan area yang terlihat (memperhitungkan keyboard virtual lewat visualViewport).
+ */
+export function useDropFit(anchor: React.RefObject<HTMLElement | null>, open: boolean, want = 280) {
+  const [fit, setFit] = useState<{ up: boolean; max: number }>({ up: false, max: want });
+  useLayoutEffect(() => {
+    if (!open) return;
+    const calc = () => {
+      const el = anchor.current; if (!el) return;
+      const r = el.getBoundingClientRect(), vv = window.visualViewport, vh = vv ? vv.height + vv.offsetTop : window.innerHeight;
+      const top = (document.querySelector('.nav') as HTMLElement | null)?.getBoundingClientRect().bottom || 0;
+      const below = vh - r.bottom - 12, above = r.top - Math.max(top, 0) - 12;
+      const up = below < Math.min(want, 200) && above > below;
+      setFit({ up, max: Math.max(120, Math.min(want, up ? above : below)) });
+    };
+    calc();
+    window.addEventListener('resize', calc); window.addEventListener('scroll', calc, true); window.visualViewport?.addEventListener('resize', calc);
+    return () => { window.removeEventListener('resize', calc); window.removeEventListener('scroll', calc, true); window.visualViewport?.removeEventListener('resize', calc); };
+  }, [open, anchor, want]);
+  return { className: 'cbl' + (fit.up ? ' up' : ''), style: { maxHeight: fit.max } as React.CSSProperties };
 }

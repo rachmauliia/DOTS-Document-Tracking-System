@@ -1,5 +1,6 @@
 import { Pool, PoolClient } from 'pg';
 import { pgConfig } from './pgConfig';
+import { ensureSchema } from './schema';
 
 const g = globalThis as unknown as { __dotsPool?: Pool };
 
@@ -15,10 +16,17 @@ export function getPool(): Pool {
   return g.__dotsPool;
 }
 
-export const query = <T = any>(text: string, params: any[] = []) => getPool().query(text, params).then(r => r.rows as T[]);
+/** Semua query aplikasi lewat sini: skema dipastikan sesuai kode dulu (lihat schema.ts). */
+export const query = async <T = any>(text: string, params: any[] = []) => {
+  const pool = getPool();
+  await ensureSchema(pool);
+  return pool.query(text, params).then(r => r.rows as T[]);
+};
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
-  const c = await getPool().connect();
+  const pool = getPool();
+  await ensureSchema(pool);
+  const c = await pool.connect();
   try {
     await c.query('BEGIN');
     const out = await fn(c);

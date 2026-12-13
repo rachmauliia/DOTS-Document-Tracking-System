@@ -7,7 +7,7 @@ import { useDots } from './ctx';
 import { MENU, PAGES, rel, roleLabel } from '../lib/shared';
 import type { Notif } from '../lib/types';
 
-const GROUPS: [string, string[]][] = [['Generals', ['dashboard']], ['Workspace', ['registration', 'tracking', 'handover', 'history', 'report']], ['Master Data', ['mjenis', 'mkurir', 'mdept']]];
+const GROUPS: [string, string[]][] = [['Generals', ['dashboard']], ['Workspace', ['registration', 'tracking', 'handover', 'history', 'report']], ['Master Data', ['mjenis', 'mkurir']]];
 
 export default function Shell({ children }: { children: ReactNode }) {
   const { me, st, dark, toggleTheme, askReview, api, refresh, setRecent, toast, closeModal, openDetail } = useDots();
@@ -19,6 +19,11 @@ export default function Shell({ children }: { children: ReactNode }) {
   const key = Object.keys(PAGES).find(k => pathname === PAGES[k].href || pathname.startsWith(PAGES[k].href + '/')) || 'dashboard';
 
   useEffect(() => { document.documentElement.classList.remove('xopen'); setNOpen(false); }, [pathname]);
+  // Halaman yang dipulihkan dari back/forward cache setelah logout → muat ulang agar server memeriksa sesi lagi.
+  useEffect(() => {
+    const ps = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
+    window.addEventListener('pageshow', ps); return () => window.removeEventListener('pageshow', ps);
+  }, []);
   useEffect(() => {
     const click = (e: MouseEvent) => {
       const t = e.target as Element;
@@ -42,7 +47,15 @@ export default function Shell({ children }: { children: ReactNode }) {
   };
   const nIcon = (n: Notif) => /belum/i.test(n.judul) ? 'alert' : /diterima|selesai/i.test(n.judul) ? 'check' : /perjalanan|kurir|antar|diserahkan/i.test(n.judul) ? 'truck' : 'doc';
   const toggleSide = () => document.documentElement.classList.toggle(innerWidth <= 800 ? 'xopen' : 'xoff');
-  const logout = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/login'; } };
+  const [out, setOut] = useState(false);
+  // Logout: hapus cookie sesi di server, bersihkan data sesi di browser, lalu GANTI riwayat (replace) ke /login
+  // sehingga tombol Back tidak membawa kembali ke halaman yang butuh login.
+  const logout = async () => {
+    if (out) return; setOut(true);
+    try { await fetch('/api/auth/logout', { method: 'POST', cache: 'no-store' }); } catch { /* tetap diarahkan ke login */ }
+    try { sessionStorage.clear(); } catch { /* abaikan */ }
+    window.location.replace('/login');
+  };
   const askReset = () => askReview({
     title: 'Reset Simulation', desc: 'Semua dokumen, riwayat, dan notifikasi dikembalikan ke data awal.', rows: [], okLabel: 'Ya, reset',
     okFn: async () => {
@@ -107,7 +120,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   <span className="pop-id"><b>{me.nama}</b><small>@{me.user}</small></span></div>
                 <div className="pop-tags"><span className={`b ${me.status === 'TKO' ? 'prog' : 'gray'}`}>{me.status}</span><span className="b gray">{roleLabel(me.role)}</span></div>
                 <dl className="pop-kv"><dt>Tipe</dt><dd>{me.status === 'TKO' ? 'Tenaga Kerja Organik' : 'Tenaga Kerja Non-Organik'}</dd><dt>Departemen</dt><dd>{me.dept}</dd></dl>
-                <button type="button" className="pop-out" role="menuitem" onClick={logout}>{ic('out')}<span>Logout</span></button></div>
+                <button type="button" className="pop-out" role="menuitem" onClick={logout} disabled={out} aria-busy={out}>{out ? <i className="spin" aria-hidden="true" /> : ic('out')}<span>{out ? 'Keluar…' : 'Logout'}</span></button></div>
             </div>
           </div>
         </header>

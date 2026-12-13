@@ -4,8 +4,16 @@ Versi ini **tidak memakai Telegram** atau layanan pesan eksternal apa pun. Login
 → nomor verifikasi internal (pop-up bar, berganti tiap 60 detik) → sesi cookie HttpOnly.
 Panduan lama (Telegram + Supabase Auth) diganti karena arsitektur itu tidak pernah tersambung ke kode login yang berjalan.
 
-## 0. Wajib untuk revisi 4: migrasi departemen & role (jalankan sebelum deploy kode baru)
-`db/schema.sql` idempoten dan **tidak menghapus tabel/data**. Revisi 4 menambahkan:
+## 0. Migrasi database (departemen & role)
+**Sejak revisi 5 aplikasi memeriksa struktur database sendiri.** Pada query pertama tiap instance server, DOTS mengecek
+katalog Postgres; bila tabel `departemen`, kolom `dept_id` atau trigger peran belum ada, `db/schema.sql` dijalankan otomatis
+dalam satu transaksi berkunci (`pg_advisory_xact_lock`), jadi error *column "dept_id" does not exist* tidak muncul lagi
+walau langkah migrasi terlupa. Bila gagal (mis. role database tanpa hak DDL), halaman menampilkan pesan jelas berisi
+langkah perbaikan, bukan error SQL mentah. Matikan dengan env `DOTS_AUTO_MIGRATE=false` bila kebijakan Anda melarang DDL
+dari aplikasi; dalam kasus itu jalankan migrasi manual. **Tetap disarankan menjalankan migrasi manual sebelum deploy**
+supaya prosesnya terlihat dan bisa diperiksa.
+
+`db/schema.sql` idempoten dan **tidak menghapus tabel/data**. Isinya terkait departemen & role:
 - tabel `departemen` + 35 baris (`DEP-01`…`DEP-35`), RLS aktif;
 - kolom `users.dept_id` dan `employees.dept_id` (FK ke `departemen`), diisi otomatis untuk data lama yang nama
   departemennya cocok (yang tidak cocok dibiarkan `NULL`);
@@ -58,17 +66,20 @@ Tidak ada perubahan skema. Tidak perlu migrasi baru. `supabase/migrations/202612
 ## 5. Cek Security Headers (target Grade A) — WAJIB dilakukan di URL production
 Hasil uji lokal (build produksi, lihat REVISI_REPORT.md) menunjukkan semua header terpasang, tetapi **grade resmi hanya sah
 bila dipindai di domain production**:
-1. https://securityheaders.com → `https://<domain-production>/login`, centang *Follow redirects* → target **A** (A+ butuh
-   CSP tanpa `'unsafe-inline'` sama sekali; DOTS memakai `style-src-attr 'unsafe-inline'` untuk atribut `style=""` React).
-2. Header yang harus muncul: `Strict-Transport-Security`, `Content-Security-Policy` (ber-nonce), `X-Frame-Options: DENY`,
+1. Dari komputer Anda: `npm run check:headers -- https://<domain-production>` — memeriksa `/`, `/login`, `/api/state`
+   (mengikuti redirect) dengan kriteria securityheaders.com dan menampilkan perkiraan grade tiap respons.
+2. https://securityheaders.com → `https://<domain-production>/login`, centang *Follow redirects* → target **A**. A+ belum
+   tentu tercapai: DOTS memakai `style-src-attr 'unsafe-inline'` untuk atribut `style=""` React dan
+   `'wasm-unsafe-eval'` untuk pemindai barcode/wajah (WebAssembly); keduanya dibutuhkan fitur, bukan kelalaian.
+3. Header yang harus muncul: `Strict-Transport-Security`, `Content-Security-Policy` (ber-nonce), `X-Frame-Options: DENY`,
    `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`,
    `Cross-Origin-Resource-Policy`, dan `Cache-Control: private, no-store…` di halaman HTML / `no-store` di `/api/*`.
-3. Redirect HTTP→HTTPS: `curl -sI http://<domain-production>/login` → harus `308` ke `https://` (dilakukan Vercel).
-4. Cookie: setelah login, DevTools → Application → Cookies → `dots_session` harus **Secure, HttpOnly, SameSite=Lax**
+4. Redirect HTTP→HTTPS: `curl -sI http://<domain-production>/login` → harus `308` ke `https://` (dilakukan Vercel).
+5. Cookie: setelah login, DevTools → Application → Cookies → `dots_session` harus **Secure, HttpOnly, SameSite=Lax**
    (Secure aktif otomatis karena variabel `VERCEL` ada).
-5. Tidak ada header yang membocorkan teknologi: `X-Powered-By` dimatikan (`poweredByHeader:false`). Header `server: Vercel`
+6. Tidak ada header yang membocorkan teknologi: `X-Powered-By` dimatikan (`poweredByHeader:false`). Header `server: Vercel`
    dan `x-vercel-id` berasal dari platform dan tidak memengaruhi grade.
-6. Bila Vercel Deployment Protection aktif, pemindai mendapat halaman login Vercel (bukan DOTS); uji di domain production publik.
+7. Bila Vercel Deployment Protection aktif, pemindai mendapat halaman login Vercel (bukan DOTS); uji di domain production publik.
 
 ## 6. Rate limit (disarankan)
 Pembatas percobaan di aplikasi berbasis memori (per instance serverless). Tambahkan aturan **Vercel Firewall → Rate Limiting**
@@ -78,11 +89,12 @@ untuk path `/api/auth/*` (mis. 30 request/menit per IP).
 ```bash
 npm install
 npm run db:setup          # migrasi + seed ke DATABASE_URL lokal
+npm run db:seed:users     # (opsional) hanya tambah akun dummy, tanpa menghapus data; aman diulang
 npm run lint              # ESLint (0 error, 0 warning)
 npm run build && SHOW_DEMO_LOGIN=true npm start
 npm run test:verification # 13 tes unit nomor verifikasi
 BASE_URL=http://localhost:3000 npm run test:browser   # 243 uji E2E Playwright (butuh Chromium + ffmpeg untuk uji kamera)
 ```
-Suite E2E (`tests/e2e/`): `login`, `notif`, `handover`, `scanner`, `camera`, `charts`, `master`, `ui4`, `crawl`. Bisa dijalankan sebagian:
+Suite E2E (`tests/e2e/`): `login`, `notif`, `handover`, `scanner`, `camera`, `charts`, `master`, `ui4`, `final5`, `crawl`. Bisa dijalankan sebagian:
 `node tests/e2e/run-all.cjs scanner charts`. Uji memakai data seed (jalankan `npm run db:seed` dulu) dan mengubah status
 "dibaca" notifikasi. Screenshot disimpan di `test-screenshots/e2e/` (ubah dengan `SHOTS=`).
